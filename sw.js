@@ -1,4 +1,4 @@
-const version = "kratos-v2";
+const version = "kratos-v3";
 self.oninstall = (e) =>
   e.waitUntil(
     caches
@@ -10,6 +10,7 @@ self.oninstall = (e) =>
           "app.js",
           "style.css",
           "library.js",
+          "illustrations.js",
           "engine.js",
           "backup.js",
           "icon.png",

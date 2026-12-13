@@ -1,3 +1,4 @@
+import { exercises } from "./library.js";
 export function parseBackup(text, now = Date.now()) {
   const d = JSON.parse(text);
   function check(ok) {
@@ -58,7 +59,7 @@ export function parseBackup(text, now = Date.now()) {
     for (const r of l.rows) {
       check(
         Number.isInteger(r.id) &&
-          number(r.id, 0, 9) &&
+          number(r.id, 0, exercises.length - 1) &&
           number(r.kg, 0, [1, 8].includes(r.id) ? 150 : 0),
       );
       check(
