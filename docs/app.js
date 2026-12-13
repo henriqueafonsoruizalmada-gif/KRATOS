@@ -1,3 +1,4 @@
+import { parseBackup } from "./backup.js";
 import { plan, phases } from "./engine.js";
 import { exercises as ex } from "./library.js";
 navigator.serviceWorker?.register("./sw.js");
@@ -124,7 +125,7 @@ function settings() {
         ),
       "Salvar perfil",
     ) +
-    "<p>Dados locais neste navegador. Limpar dados remove o histórico. Guarde uma cópia privada.</p><button id=backup>Exportar JSON</button><p>No Safari, use Compartilhar → Adicionar à Tela de Início. Faça isso antes de começar a registrar dados.</p>"
+    "<p>Dados locais neste navegador. Limpar dados remove o histórico. Guarde uma cópia privada.</p><button id=backup>Exportar JSON</button><label>Restaurar backup JSON<input id=restore type=file accept=application/json,.json></label><p>No Safari, use Compartilhar → Adicionar à Tela de Início. Faça isso antes de começar a registrar dados.</p>"
   );
 }
 function train() {
@@ -254,6 +255,39 @@ function render() {
         save(2);
       }
     };
+  if (i === 1 && $("form"))
+    $("form").onchange = () => {
+      $("section").replaceChildren();
+      const q = Object.fromEntries(new FormData($("form")));
+      if (q.pain === "Sim" || q.sleep === "Ruim" || q.fatigue === "Alta")
+        $("section").textContent = current(q).block;
+    };
+  if ($("#restore"))
+    $("#restore").onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const next = parseBackup(await file.text());
+        if (
+          !confirm(
+            "Substituir todos os dados locais pelo backup com " +
+              next.logs.length +
+              " treinos e " +
+              next.tests.length +
+              " avaliações? Exporte os dados atuais antes de prosseguir.",
+          )
+        )
+          return;
+        localStorage.setItem(key, JSON.stringify(next));
+        location.reload();
+      } catch {
+        alert(
+          "Não foi possível restaurar. Verifique o arquivo e o espaço disponível.",
+        );
+      } finally {
+        e.target.value = "";
+      }
+    };
   if ($("#backup"))
     $("#backup").onclick = () => {
       let a = document.createElement("a");
@@ -262,6 +296,7 @@ function render() {
       );
       a.download = "kratos.json";
       a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     };
   scrollTo(0, 0);
 }

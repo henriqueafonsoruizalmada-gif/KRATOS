@@ -6,7 +6,7 @@ with sync_playwright() as pw:
  p.set_default_timeout(3000)
  errors=[]
  p.on('pageerror',lambda e:errors.append(str(e)))
- p.goto('http://localhost:8055/')
+ p.goto('http://localhost:8056/')
  p.evaluate('navigator.serviceWorker.ready.then(()=>true)')
  def go(i):
   p.locator(f'nav a[href="#{i}"]').click()
@@ -24,6 +24,11 @@ with sync_playwright() as pw:
  p.get_by_text('Suspenda',exact=False).wait_for()
  p.locator('select').first.select_option(index=2)
  p.locator('button').click()
+ p.locator("section form").wait_for()
+ p.locator("select").first.select_option(index=1)
+ assert not p.locator("section form").count()
+ p.locator("select").first.select_option(index=2)
+ p.locator("button").click()
  for x in p.locator('input').all():x.fill('1')
  p.locator('select').last.select_option(index=1)
  p.locator('button').last.click()
@@ -41,3 +46,14 @@ with sync_playwright() as pw:
   assert p.evaluate('document.body.scrollWidth<=innerWidth'),i
  assert not errors,errors
  print('mobile, safety, training, assessment, persistence, offline OK')
+ with p.expect_download() as download:
+  p.locator('#backup').click()
+ path=download.value.path()
+ original=p.evaluate("localStorage.getItem('kratos.1')")
+ p.evaluate("localStorage.removeItem('kratos.1')")
+ p.reload()
+ p.once("dialog",lambda d:d.accept())
+ with p.expect_navigation():
+  p.locator('#restore').set_input_files(path)
+ assert original==p.evaluate("localStorage.getItem('kratos.1')")
+ print("Backup round trip OK")
