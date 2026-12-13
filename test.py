@@ -1,3 +1,4 @@
+import os
 from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
@@ -6,7 +7,7 @@ with sync_playwright() as pw:
  p.set_default_timeout(3000)
  errors=[]
  p.on('pageerror',lambda e:errors.append(str(e)))
- p.goto('http://localhost:8056/')
+ p.goto(os.getenv('KRATOS_URL','http://localhost:8056/'),timeout=30000)
  p.evaluate('navigator.serviceWorker.ready.then(()=>true)')
  def go(i):
   p.locator(f'nav a[href="#{i}"]').click()

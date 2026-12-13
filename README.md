@@ -1,5 +1,7 @@
 # KRATOS • Forge Your Strength
 
+[**Abrir KRATOS no GitHub Pages**](https://henriqueafonsoruizalmada-gif.github.io/KRATOS/)
+
 PWA estática em português para adultos saudáveis. Primeira versão experimental. Não substitui avaliação médica nem prescrição de treinador. Não há testes máximos autoguiados.
 
 ## Executar e instalar
@@ -7,6 +9,20 @@ PWA estática em português para adultos saudáveis. Primeira versão experiment
 Com Python 3, rode `python3 -m http.server 8056 --directory docs` e acesse http://localhost:8056/. Para iPhone use HTTPS. Abra no Safari, escolha Compartilhar → Adicionar à Tela de Início e inicie pelo ícone ainda com internet. Espere o primeiro carregamento antes de desligar a rede. O Safari e a versão instalada podem manter armazenamentos separados.
 
 Configure o perfil, registre as condições do dia e prepare a sessão. Abra cada exercício para ler as instruções. Registre séries uniformes e carga externa total, ou por braço na remada. Para omitir um exercício, informe zero nos campos correspondentes. Em Avaliações, registre apenas testes previamente realizados em condições comparáveis. Medidas são autorrelatadas, sem integração com sensores. A preensão não mede a força máxima de corpo inteiro. A recuperação cardíaca compara a frequência final com a de um minuto depois.
+
+## Atualizar a publicação deste repositório
+
+O site usa a raiz da branch `gh-pages`. A branch `main` contém o código-fonte, testes, documentação e triagem semanal. Alterar apenas o catálogo científico não exige uma nova publicação. Para lançar uma versão, atualize o cache em docs/sw.js, teste e envie o commit revisado para main. Na raiz de uma cópia atualizada, execute em Bash:
+
+```bash
+set -e
+git fetch origin
+test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
+release=$(git commit-tree HEAD:docs -p origin/gh-pages -m "Publicar $(git rev-parse --short HEAD)")
+git push origin "$release:refs/heads/gh-pages"
+```
+
+Acompanhe o build em Actions. A variável KRATOS_URL permite rodar o teste em uma instalação já publicada, incluindo o caminho e a barra final. O teste usa dados fictícios locais.
 
 ## Publicação em repositório novo
 
