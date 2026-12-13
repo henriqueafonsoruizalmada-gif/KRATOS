@@ -8,7 +8,6 @@ export const exercises = [
     "Sentar e levantar com cadeira",
     "2 s descer, 1 s subir",
     120,
-    "M44 28L32 49L55 50L47 77M44 28H78",
   ],
   [
     "Agachamento goblet",
@@ -19,7 +18,6 @@ export const exercises = [
     "Agachamento livre",
     "2 s descer, 1 s subir",
     150,
-    "M44 28L32 49L55 50L47 77M44 28L56 42L60 25M54 25H66",
   ],
   [
     "Flexão na parede",
@@ -30,7 +28,6 @@ export const exercises = [
     "Flexão em banco fixo",
     "2 s voltar, 1 s empurrar",
     90,
-    "M44 28L15 77M44 28H72M72 10V78",
   ],
   [
     "Salto vertical baixo",
@@ -41,7 +38,6 @@ export const exercises = [
     "Elevação de calcanhares",
     "Rápido, pausa entre saltos",
     150,
-    "M44 28V46L32 62M44 46L56 62M44 28L22 8M44 28L66 8M76 54V15L70 22",
   ],
   [
     "Equilíbrio unilateral",
@@ -52,7 +48,6 @@ export const exercises = [
     "Apoio bipodal estreito",
     "Estático · segundos por lado",
     45,
-    "M44 28V77M44 49L65 54L52 66M12 28H76",
   ],
   [
     "Caminhada leve",
@@ -63,7 +58,6 @@ export const exercises = [
     "Bicicleta leve",
     "Confortável · minutos",
     60,
-    "M44 28L39 50L16 76M39 50L64 76M26 43L44 28L66 39",
   ],
   [
     "Rotação torácica",
@@ -74,7 +68,6 @@ export const exercises = [
     "Rotação sentada",
     "Lento · repetições por lado",
     30,
-    "M44 28V52L29 77M44 52L60 77M24 28L58 37L39 28M18 48Q70 65 74 36L78 42",
   ],
   [
     "Respiração tranquila",
@@ -85,7 +78,6 @@ export const exercises = [
     "Respiração deitada",
     "Natural · minutos",
     30,
-    "M44 28V54H70V77M44 28L32 44H49M20 26V62H57",
   ],
   [
     "Remada apoiada",
@@ -96,7 +88,6 @@ export const exercises = [
     "Retração escapular em pé",
     "1 s puxar, 2 s voltar · por lado",
     120,
-    "M44 28L16 46L23 77M44 28L56 63H80M44 28L24 34L39 48H48",
   ],
   [
     "Passos rápidos",
@@ -107,6 +98,37 @@ export const exercises = [
     "Marcha controlada",
     "Ágil · segundos",
     90,
-    "M44 28L36 52L18 73M36 52L61 44L67 66M22 39L44 28L63 31L73 20",
+  ],
+  [
+    "Soco reto no ar",
+    "Coordenação esportiva",
+    "Pernas, tronco e ombros · coordenação e velocidade",
+    "Em base confortável, mãos em guarda, estenda um braço no ar com uma rotação suave do tronco. Recolha à guarda e alterne os lados. Mantenha o punho alinhado.",
+    "Sem contato ou pesos. Não trave o cotovelo. Pare se perder o controle ou sentir dor no ombro ou punho.",
+    "Ensaio lento de alcance",
+    "Fluido, sem esforço máximo · por lado",
+    75,
+  ],
+  [
+    "Chute frontal baixo no ar",
+    "Coordenação esportiva",
+    "Quadril, coxas e abdômen · controle e velocidade",
+    "Ao lado de apoio firme, eleve o joelho, estenda parcialmente a perna à frente, recolha e pouse o pé com controle. Repita dos dois lados.",
+    "Sem impacto ou caneleiras com peso. Não trave o joelho. Evite se houver dor ou instabilidade.",
+    "Elevação do joelho com apoio",
+    "Lento e estável · por lado",
+    90,
+  ],
+  [
+    "Flexão rápida na parede",
+    "Potência",
+    "Peitoral, tríceps e tronco · potência de membros superiores",
+    "Com mãos na parede à altura do peito e corpo alinhado, flexione os braços e empurre com rapidez sem soltar as mãos. Retorne em dois segundos.",
+    "Mãos sempre apoiadas. Não trave os cotovelos. Pare na primeira perda de velocidade ou controle.",
+    "Flexão lenta na parede",
+    "Subida rápida e controlada",
+    120,
   ],
 ];
+export const baseSets = [2, 2, 2, 2, 2, 1, 1, 1, 2, 2, 2, 2, 2];
+export const baseReps = [8, 8, 8, 3, 15, 5, 6, 2, 8, 5, 4, 3, 4];

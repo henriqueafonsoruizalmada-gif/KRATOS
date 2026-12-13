@@ -1,6 +1,7 @@
+import { sequence } from "./illustrations.js";
 import { parseBackup } from "./backup.js";
 import { plan, phases } from "./engine.js";
-import { exercises as ex } from "./library.js";
+import { exercises as ex, baseSets, baseReps } from "./library.js";
 navigator.serviceWorker?.register("./sw.js");
 const key = "kratos.1",
   $ = (s) => document.querySelector(s);
@@ -41,11 +42,19 @@ const source =
 const caution =
   "<aside>Adultos saudáveis. Pare se sentir dor. Dor no peito, desmaio ou falta de ar intensa exigem atendimento urgente. Evite cargas máximas e mantenha pelo menos três repetições em reserva.</aside>";
 function detail(i) {
-  const [name, type, muscle, cue, warn, alt, speed, rest, path] = ex[i];
-  return `<details><summary>${name} · ${type}</summary><svg viewBox="0 0 95 85" width="110" stroke="#dfb66a" stroke-width="4" fill="none"><circle cx="44" cy="17" r="8"/><path d="${path}"/></svg><p>${muscle}</p>${cue}<p>${speed} · descanso ${rest} s</p>${warn}<p>Alternativa · ${alt}</p>Contexto geral · ${source}</details>`;
+  const [name, type, muscle, cue, warn, alt, speed, rest] = ex[i];
+  return `<small>${type}</small><h3>${name}</h3>${sequence(i)}<p>${cue}</p><p class="tempo">${speed} · descanso ${rest} s</p><p class="precaution">${warn}</p><details><summary>Músculos, alternativa e referências</summary><p>${muscle}</p><p>Alternativa · ${alt}</p>Contexto geral · ${source}</details>`;
 }
 const unit = (i) =>
-  [5, 7].includes(i) ? "min" : [4, 9].includes(i) ? "s" : "rep";
+  [5, 7].includes(i)
+    ? "min"
+    : [4, 9].includes(i)
+      ? i === 4
+        ? "s/lado"
+        : "s"
+      : [6, 8, 10, 11].includes(i)
+        ? "rep/lado"
+        : "rep";
 function attributes(charts = false) {
   return (
     "<div class=grid>" +
@@ -148,7 +157,7 @@ function session(q) {
     return;
   }
   $("section").innerHTML =
-    `<h2>${a.reduced ? "Sessão leve" : phases[a.w]}</h2>${a.review ? "Exercício com duas sessões incompletas retirado neste ciclo. " : ""}Proposta estimada para ${data.profile.weight} kg e ${data.profile.height} cm. Na flexão, comece com os pés a cerca de ${Math.round(data.profile.height * 0.2)} cm da parede e ajuste para conforto. Zero indica ausência de carga externa. Para a primeira carga, use apenas peso leve já familiar sob orientação. Sem apoio firme, pule a remada. Use a versão livre se necessário. Registre apenas o realizado, com séries iguais. Use zero séries para pular.${form(a.items.map(({ id: i, sets, reps, kg }) => `<article>${detail(i)}<p>${sets} × ${reps} ${unit(i)} · ${kg ? kg + " kg ou menos (" + Math.round((kg / data.profile.weight) * 100) + "% do peso corporal)" : "sem carga"}</p><div class=grid>${field("s" + i, "Séries", 0, sets)}${field("r" + i, unit(i), 0, 500)}${[1, 8].includes(i) ? field("k" + i, "kg", 0, 150, "", 0.1) : ""}</div></article>`).join("") + select("result", "Desempenho vs. habitual", ["Com folga", "Estável", "Queda"]), "Registrar treino")}`;
+    `<h2>${a.reduced ? "Sessão leve" : phases[a.w]}</h2>${a.review ? "Exercício com duas sessões incompletas retirado neste ciclo. " : ""}<aside>${a.reduced ? "Recuperação e equilíbrio. Sem movimentos explosivos hoje." : a.power ? "Potência para socos e chutes · empurre com rapidez e faça saltos baixos apenas com supervisão. Interrompa as séries quando perder velocidade ou controle." : "Base para socos e chutes · pratique sem contato, devagar e com equilíbrio. Priorize o controle do movimento."}</aside>Proposta estimada para ${data.profile.weight} kg e ${data.profile.height} cm. Na flexão, comece com os pés a cerca de ${Math.round(data.profile.height * 0.2)} cm da parede e ajuste para conforto. Zero indica ausência de carga externa. Para a primeira carga, use apenas peso leve já familiar sob orientação. Sem apoio firme, pule a remada. Use a versão livre se necessário. Registre apenas o realizado, com séries iguais. Use zero séries para pular.${form(a.items.map(({ id: i, sets, reps, kg }) => `<article>${detail(i)}<p>${sets} × ${reps} ${unit(i)} · ${kg ? kg + " kg ou menos (" + Math.round((kg / data.profile.weight) * 100) + "% do peso corporal)" : "sem carga"}</p><div class=grid>${field("s" + i, "Séries", 0, sets)}${field("r" + i, unit(i), 0, 500)}${[1, 8].includes(i) ? field("k" + i, "kg", 0, 150, "", 0.1) : ""}</div></article>`).join("") + select("result", "Desempenho vs. habitual", ["Com folga", "Estável", "Queda"]), "Registrar treino")}`;
   $("section form").onsubmit = (e) => {
     const v = read(e);
     if (current(q).block || current(q).week !== a.week) return render();
@@ -197,7 +206,7 @@ function render() {
   $("nav b")?.scrollIntoView({ inline: "center" });
   const pages = [
     () =>
-      `<section class=hero><small>Ciclo 0${a.cycle} &nbsp; / &nbsp; Semana ${a.w + 1} de 8</small><h1>${phases[a.w]}</h1><div class=track>${phases.map((_, j) => `<i class="${j <= a.w ? "on" : ""}"></i>`).join("")}</div><p>${data.start ? a.count + " de " + a.days + " sessões nesta semana" : "Preparação física para artes marciais"}</p>${link(data.start ? 1 : 8, data.start ? "Preparar treino →" : "Configurar perfil →")}</section><h2>Perfil físico</h2>${attributes()}<p>${link(5, "Registrar avaliação →")}</p><details><summary>Plano de oito semanas</summary>${phases.map((p, j) => `<p>0${j + 1} · ${p}</p>`).join("")}</details>`,
+      `<section class=hero><small>Ciclo 0${a.cycle} &nbsp; / &nbsp; Semana ${a.w + 1} de 8</small><h1>${phases[a.w]}</h1><div class=track>${phases.map((_, j) => `<i class="${j <= a.w ? "on" : ""}"></i>`).join("")}</div><p>${data.start ? a.count + " de " + a.days + " sessões nesta semana" : "Potência para socos e chutes"}</p>${link(data.start ? 1 : 8, data.start ? "Preparar treino →" : "Configurar perfil →")}</section><h2>Perfil físico</h2>${attributes()}<p>${link(5, "Registrar avaliação →")}</p><details><summary>Plano de oito semanas</summary>${phases.map((p, j) => `<p>0${j + 1} · ${p}</p>`).join("")}</details>`,
     train,
     () =>
       "<p>Últimas medidas informadas. A preensão é um indicador específico de força, sem estimar a força global.</p>" +
@@ -209,7 +218,7 @@ function render() {
       ex
         .map(
           (_, j) =>
-            `<article>${detail(j)}Base · ${[2, 2, 2, 2, 2, 1, 1, 1, 2, 2][j]} × ${[8, 8, 8, 3, 15, 5, 6, 2, 8, 5][j]} ${unit(j)} · ${[1, 8].includes(j) ? "halter leve habitual" : "sem carga externa"}</article>`,
+            `<article>${detail(j)}Base · ${baseSets[j]} × ${baseReps[j]} ${unit(j)} · ${[1, 8].includes(j) ? "halter leve habitual" : "sem carga externa"}</article>`,
         )
         .join(""),
     () =>

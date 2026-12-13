@@ -1,3 +1,4 @@
+import { baseReps, baseSets } from "./library.js";
 export const phases = [
   "Adaptação",
   "Adaptação",
@@ -60,9 +61,11 @@ export function plan({ profile: p, start, logs }, q, now = Date.now()) {
     : [
         5,
         6,
-        ...(power ? [3, 9] : []),
+        10,
+        11,
+        ...(power ? [12, 3, 9] : []),
         squat,
-        2,
+        ...(power ? [] : [2]),
         ...(p.gear === "Halteres" && !poor(8) ? [8] : []),
         4,
         7,
@@ -70,6 +73,7 @@ export function plan({ profile: p, start, logs }, q, now = Date.now()) {
   return {
     ...info,
     reduced,
+    power,
     review: cycle > 1 && [1, 8].some(poor),
     items: ids.map((id) => {
       const previous = logs
@@ -100,12 +104,13 @@ export function plan({ profile: p, start, logs }, q, now = Date.now()) {
           ? 1
           : strength && w >= 2 && p.level !== "Base" && p.age < 65
             ? 3
-            : [5, 6, 7].includes(id)
+            : [10, 11].includes(id) &&
+                (p.level === "Base" || w < 2 || sport >= 3 || p.age >= 65)
               ? 1
-              : 2,
+              : baseSets[id],
         reps: strength
           ? (w < 2 ? 8 : 6) + (raise && !kg ? 1 : 0)
-          : [0, 0, 0, 3, 15, 5, 6, 2, 0, 5][id],
+          : baseReps[id],
         kg: Math.floor(base * (firstWeek ? 0.85 : raise ? 1.025 : 1) * 10) / 10,
       };
     }),

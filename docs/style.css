@@ -194,3 +194,50 @@ svg {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+.motion {
+  display: flex;
+  gap: 4px;
+  margin: 10px 0 14px;
+  padding: 12px 4px;
+  background: linear-gradient(#272522, #0c0b0a);
+  border-radius: 10px;
+  border: 1px solid #4d402c;
+}
+.motion div {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  position: relative;
+}
+.motion svg {
+  display: block;
+  width: 100%;
+  max-width: 176px;
+  margin: 0 auto 6px;
+}
+.motion span {
+  color: #f2ca8d;
+  font-weight: 650;
+  font-size: clamp(11px, 2.7vw, 14px);
+}
+.motion div + div:before {
+  content: "›";
+  position: absolute;
+  left: -5px;
+  top: 29%;
+  font-size: 22px;
+  color: #eed09b;
+}
+article h3 {
+  font: normal 24px Georgia;
+  margin: 6px 0;
+  color: #fff7e9;
+}
+.tempo {
+  color: #e9c081;
+}
+.precaution {
+  border-left: 3px solid #a84a39;
+  padding-left: 10px;
+  color: #ffe6d8;
+}

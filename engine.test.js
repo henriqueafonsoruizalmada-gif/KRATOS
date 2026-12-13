@@ -43,3 +43,41 @@ assert(!get(56, logs).items.some((r) => r.id === 1));
 logs[1].result = "Queda";
 assert(get(14, logs).reduced);
 console.log("Safety and progression OK");
+
+import { exercises, baseSets, baseReps } from "./docs/library.js";
+import { sequence } from "./docs/illustrations.js";
+for (const [id] of exercises.entries()) {
+  const drawing = sequence(id);
+  assert.ok((drawing.match(/<svg/g) || []).length >= 2);
+  assert.doesNotMatch(drawing, /undefined|NaN/);
+  assert.ok(baseSets[id] && baseReps[id]);
+}
+for (let w = 0; w < 8; w++) {
+  for (const level of ["Base", "Intermediária", "Avançada"]) {
+    for (const gear of ["Peso corporal", "Halteres"]) {
+      const items = get(w * 7, [], {}, { level, gear }).items;
+      for (const item of items) {
+        assert.ok(item.reps > 0 && item.sets > 0 && sequence(item.id));
+        if (item.id >= 10) assert.equal(item.kg, 0);
+      }
+      for (const id of [10, 11])
+        assert.equal(
+          items.some((r) => r.id === id),
+          w !== 7,
+        );
+      assert.equal(
+        items.some((r) => r.id === 12),
+        level !== "Base" && [4, 5].includes(w),
+      );
+      assert.ok(
+        !items.some((r) => r.id === 12) || !items.some((r) => r.id === 2),
+      );
+      assert.ok(
+        get(w * 7, [], { fatigue: "Moderada" }, { level, gear }).items.every(
+          (r) => [4, 5, 6, 7].includes(r.id),
+        ),
+      );
+    }
+  }
+}
+console.log("Illustrations, sports drills, power phase and light sessions OK");

@@ -26,6 +26,10 @@ with sync_playwright() as pw:
  p.locator('select').first.select_option(index=2)
  p.locator('button').click()
  p.locator("section form").wait_for()
+ assert p.locator("section article").count()==p.locator("section .motion:visible").count()
+ assert p.locator("section .motion").count()>=7
+ for k in [10,11]:
+  assert p.locator(f"article:has(input[name=s{k}]) .motion svg").count()==3
  p.locator("select").first.select_option(index=1)
  assert not p.locator("section form").count()
  p.locator("select").first.select_option(index=2)
@@ -45,6 +49,9 @@ with sync_playwright() as pw:
  for i in [0,1,2,3,4,5,6,7,8]:
   go(i)
   assert p.evaluate('document.body.scrollWidth<=innerWidth'),i
+  if i==4:
+   assert p.locator('.motion:visible').count()==13
+   assert p.evaluate("Array.from(document.querySelectorAll('.motion')).every(e=>e.querySelectorAll('svg').length>=2)")
  assert not errors,errors
  print('mobile, safety, training, assessment, persistence, offline OK')
  with p.expect_download() as download:
