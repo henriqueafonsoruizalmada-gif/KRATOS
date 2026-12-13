@@ -132,3 +132,164 @@ export const exercises = [
 ];
 export const baseSets = [2, 2, 2, 2, 2, 1, 1, 1, 2, 2, 2, 2, 2];
 export const baseReps = [8, 8, 8, 3, 15, 5, 6, 2, 8, 5, 4, 3, 4];
+exercises.push(
+  [
+    "Esquiva lateral no ar",
+    "Kickboxing",
+    "Coordenação e estabilidade",
+    "Sem parceiro, desloque o peso suavemente para o lado com joelhos flexíveis. Retorne ao centro antes de alternar.",
+    "Sem movimentos bruscos. Pare se sentir tontura.",
+    "Equilíbrio unilateral",
+    "Devagar · por lado",
+    60,
+  ],
+  [
+    "Ponte no solo",
+    "Jiu-Jitsu",
+    "Quadril, glúteos e controle do tronco",
+    "Deite no colchonete, joelhos dobrados e pés apoiados. Eleve o quadril até alinhar tronco e coxas. Desça devagar.",
+    "Apoie os ombros, sem pressão sobre o pescoço. Não arqueie a lombar.",
+    "Rotação torácica",
+    "1 s de pausa no alto",
+    60,
+  ],
+  [
+    "Corrida contínua",
+    "Corrida",
+    "Resistência aeróbica",
+    "Escolha um percurso plano. Use passadas confortáveis e ritmo que permita falar frases inteiras.",
+    "Reduza para caminhada se perder o fôlego. Pare em caso de dor.",
+    "Caminhada leve",
+    "Ritmo de conversa",
+    90,
+  ],
+  [
+    "Elevação de joelho com equilíbrio",
+    "Muay Thai",
+    "Mobilidade do quadril e base",
+    "Com apoio firme por perto, eleve um joelho até uma altura confortável e volte à posição inicial. Alterne.",
+    "Sem impulso ou contato. Não force a amplitude.",
+    "Equilíbrio unilateral",
+    "Controle · por lado",
+    60,
+  ],
+  [
+    "Afundo curto para trás",
+    "Musculação",
+    "Glúteos e quadríceps",
+    "Use apoio firme. Dê um passo curto para trás, dobre os joelhos dentro da amplitude confortável e volte. Alterne.",
+    "Mantenha o pé da frente apoiado. Evite dor ou instabilidade.",
+    "Agachamento livre",
+    "2 s descer, 1 s voltar · por lado",
+    90,
+  ],
+  [
+    "Elevação de panturrilhas",
+    "Musculação",
+    "Panturrilhas",
+    "Ao lado de um apoio, eleve os dois calcanhares e desça devagar.",
+    "Não faça sobre degraus. Pare se sentir dor no tendão.",
+    "Caminhada leve",
+    "Subida controlada",
+    60,
+  ],
+  [
+    "Corrida intervalada longa",
+    "Corrida",
+    "Resistência em ritmo forte",
+    "Após aquecer, alterne o trecho de corrida com 3 minutos de caminhada entre séries. Mantenha esforço de 6 a 7 em 10, sem sprint máximo.",
+    "Só para quem já corre 30 minutos com conforto e está recuperado. Pare se perder a técnica.",
+    "Corrida contínua",
+    "Minutos por trecho forte",
+    180,
+  ],
+  [
+    "Elevação de quadril com pausa",
+    "Jiu-Jitsu",
+    "Estabilidade pélvica",
+    "Em colchonete, suba o quadril com os pés firmes. Mantenha o alinhamento por dois segundos e desça.",
+    "Apoie os ombros e deixe o pescoço relaxado.",
+    "Ponte no solo",
+    "Pausa de 2 s",
+    60,
+  ],
+  [
+    "Marcha ativa",
+    "Cardio",
+    "Aquecimento e ritmo",
+    "Marche no lugar. Alterne braços e pernas e mantenha o tronco confortável.",
+    "Sem impacto e sem prender a respiração.",
+    "Caminhada leve",
+    "Ritmo leve",
+    30,
+  ],
+  [
+    "Corrida leve intercalada",
+    "Corrida",
+    "Base aeróbica",
+    "Alterne cada minuto de trote confortável com dois minutos de caminhada. Se for seu primeiro treino, caminhe.",
+    "Use percurso plano e evite pressa.",
+    "Caminhada leve",
+    "Minutos por trote",
+    120,
+  ],
+  [
+    "Flexão na parede com pausa",
+    "Musculação",
+    "Peitoral e tríceps",
+    "Apoie as mãos na parede, dobre os cotovelos e pause por um segundo. Empurre sem perder o alinhamento.",
+    "Mantenha os pés firmes. Evite dor nos punhos.",
+    "Flexão na parede",
+    "Desça em 2 s",
+    90,
+  ],
+  [
+    "Remada apoiada com pausa",
+    "Musculação",
+    "Dorsais e bíceps",
+    "Com mão em banco estável e coluna neutra, leve o halter ao quadril. Pause um segundo e desça devagar. Alterne.",
+    "Sem apoio estável, pule o exercício. Não gire a coluna.",
+    "Remada apoiada",
+    "1 s de pausa · por lado",
+    120,
+  ],
+);
+baseSets.push(2, 2, 1, 2, 2, 2, 3, 2, 1, 3, 2, 2);
+baseReps.push(4, 6, 15, 4, 6, 10, 2, 5, 5, 1, 8, 8);
+export const artId = (id) =>
+  ({ 19: 15, 20: 14, 21: 5, 22: 15, 23: 2, 24: 8, 25: 0, 26: 12 })[id] ?? id;
+export const unit = (id) =>
+  [5, 7, 15, 19, 21, 22].includes(id)
+    ? "min"
+    : id === 4
+      ? "s/lado"
+      : id === 9
+        ? "s"
+        : [6, 8, 10, 11, 13, 16, 17, 24].includes(id)
+          ? "rep/lado"
+          : "rep";
+export const loaded = (id) => [1, 8, 24].includes(id);
+exercises.push(
+  [
+    "Agachamento com subida ágil",
+    "Potência",
+    "Glúteos e quadríceps",
+    "Agache sem peso na amplitude confortável. Suba com intenção rápida, mantendo os pés no chão, e reinicie com calma.",
+    "Sem salto ou esforço máximo. Pare se perder o alinhamento.",
+    "Agachamento livre",
+    "Desça em 2 s e suba com controle",
+    120,
+  ],
+  [
+    "Empurrão na parede com pausa",
+    "Potência",
+    "Peitoral e tríceps",
+    "Com as mãos apoiadas, flexione os braços. Pause por um segundo e empurre com rapidez sem afastar as mãos da parede.",
+    "Não trave os cotovelos. Interrompa se perder velocidade.",
+    "Flexão na parede",
+    "Pausa curta e retorno ágil",
+    120,
+  ],
+);
+baseSets.push(2, 2);
+baseReps.push(4, 3);

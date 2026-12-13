@@ -170,7 +170,7 @@ function athlete(points, id, k) {
   function leg(back) {
     const knee = pt(back ? 0 : 4),
       ankle = pt(back ? 2 : 6);
-    const shoe = [ankle[0] + 10, ankle[1] + 3];
+    const shoe = [ankle[0] + 10, id === 18 ? 138 : ankle[1] + 3];
     return (
       line(hip, knee, 14, back ? "#424451" : "#626573") +
       line(knee, ankle, 9, back ? shade : skin) +
@@ -188,8 +188,8 @@ function athlete(points, id, k) {
       line(wrist, wrist, 9, color)
     );
   }
-  const headX = x + (id === 8 ? 13 : (x - h) * 0.21);
-  const headY = y - (id === 8 ? 10 : 16);
+  const headX = id === 14 ? 15 : x + (id === 8 ? 13 : (x - h) * 0.21);
+  const headY = id === 14 ? 127 : y - (id === 8 ? 10 : 16);
   const prop =
     id === 2 || id === 12
       ? '<path d="M110 14V140" stroke="#ad9e84" stroke-width="4"/>'
@@ -217,4 +217,77 @@ function athlete(points, id, k) {
 }
 export function sequence(id) {
   return `<figure class="motion" aria-label="Sequência de execução">${poses[id].map(([label, points], k) => `<div>${athlete(points, id, k)}<span>${k + 1}. ${label}</span></div>`).join("")}</figure>`;
+}
+// Solo movement demonstrations, side view unless specified.
+const shifted = [
+  34, 51, 39, 88, 32, 110, 21, 134, 63, 106, 81, 135, 53, 62, 56, 42, 37, 69,
+  46, 49,
+];
+const floor = [
+  30, 128, 62, 128, 84, 107, 98, 135, 79, 104, 91, 135, 48, 132, 67, 135, 47,
+  135, 65, 135,
+];
+const bridge = [
+  30, 128, 61, 109, 86, 102, 98, 135, 79, 99, 91, 135, 48, 132, 67, 135, 47,
+  135, 65, 135,
+];
+const run = [
+  66, 41, 60, 78, 39, 98, 15, 85, 88, 87, 78, 117, 46, 56, 28, 49, 84, 53, 101,
+  38,
+];
+poses.push(
+  [
+    ["Base", guard],
+    ["Desloque", shifted],
+    ["Centro", guard],
+  ],
+  [
+    ["Deite", floor],
+    ["Eleve o quadril", bridge],
+    ["Desça", floor],
+  ],
+  [
+    ["Passada leve", run],
+    [
+      "Alterne",
+      [
+        66, 41, 60, 78, 88, 87, 78, 117, 39, 98, 15, 85, 84, 53, 101, 38, 46,
+        56, 28, 49,
+      ],
+    ],
+  ],
+  [
+    ["Base", guard],
+    ["Eleve", raised],
+    ["Pouse", guard],
+  ],
+  [
+    ["Base", stand],
+    [
+      "Passo atrás",
+      [
+        59, 58, 55, 94, 42, 122, 15, 135, 84, 101, 83, 135, 69, 79, 80, 60, 50,
+        77, 69, 65,
+      ],
+    ],
+    ["Volte", stand],
+  ],
+  [
+    ["Apoie", stand],
+    ["Suba na ponta", stand.map((x, i) => (i % 2 ? x - 6 : x))],
+    ["Desça", stand],
+  ],
+);
+export function frame(id, phase) {
+  const frames = poses[id];
+  const k = Math.min(
+    frames.length - 2,
+    Math.floor(phase * (frames.length - 1)),
+  );
+  const t = (1 - Math.cos(Math.PI * (phase * (frames.length - 1) - k))) / 2;
+  return athlete(
+    frames[k][1].map((v, n) => v + (frames[k + 1][1][n] - v) * t),
+    id,
+    k,
+  );
 }

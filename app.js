@@ -1,313 +1,352 @@
+import { exercises as ex, artId, unit, loaded } from "./library.js";
 import { sequence } from "./illustrations.js";
-import { parseBackup } from "./backup.js";
-import { plan, phases } from "./engine.js";
-import { exercises as ex, baseSets, baseReps } from "./library.js";
-navigator.serviceWorker?.register("./sw.js");
-const key = "kratos.1",
-  $ = (s) => document.querySelector(s);
+import { plan, phases, status, ready, groups } from "./engine.js";
+import { options, periods, parseBackup } from "./backup.js";
+const $ = (s) => document.querySelector(s),
+  key = "kratos.1";
 const data = JSON.parse(localStorage.getItem(key) || "null") || {
   profile: {},
   logs: [],
   tests: [],
 };
-const { logs, tests } = data;
-const tabs = [
-  "Início",
-  "Treinamento",
-  "Atributos",
-  "Evolução",
-  "Biblioteca de exercícios",
-  "Avaliações físicas",
-  "Ciência",
-  "Histórico",
-  "Configurações",
-];
+const tabs = {
+  perfil: "Perfil",
+  forca: "Musculação",
+  corrida: "Corrida",
+  artes: "Artes marciais",
+  diario: "Diário",
+};
 const measures = [
-  ["Força máxima", "Preensão dominante com dinamômetro e supervisão", "kgf"],
-  ["Explosão", "Salto vertical supervisionado", "cm"],
-  ["Velocidade", "Tempo em 10 m com treinador", "s"],
-  ["Resistência", "Caminhada de 6 minutos", "m"],
-  ["Estabilidade", "Apoio unipodal dominante com apoio próximo", "s"],
-  ["Recuperação", "Queda da FC após 1 min de repouso, mesmo esforço", "bpm"],
+  "Preensão · kgf",
+  "Salto · cm",
+  "10 m · s",
+  "Caminhada 6 min · m",
+  "Equilíbrio · s",
+  "Recuperação · bpm",
 ];
-const date = (t) => new Date(t).toLocaleDateString("pt-BR");
-const link = (i, s = tabs[i]) => `<a href="#${i}">${s}</a>`;
-const field = (k, label, min, max, v = "", step = 1) =>
-  `<label>${label}<input required type=number name="${k}" min="${min}" max="${max}" step="${step}" value="${v}"></label>`;
-const select = (k, label, opts, v) =>
-  `<label>${label}<select required name="${k}"><option value="">Selecione</option>${opts.map((x) => `<option ${v === x ? "selected" : ""}>${x}</option>`).join("")}</select></label>`;
-const form = (s, b) => `<form>${s}<button>${b} →</button></form>`;
-const source =
-  '<a href="https://pubmed.ncbi.nlm.nih.gov/41843416/">ACSM · 2026</a> / <a href="https://pubmed.ncbi.nlm.nih.gov/36834211/">Cid-Calfucura et al. · 2023</a>';
-const caution =
-  "<aside>Adultos saudáveis. Pare se sentir dor. Dor no peito, desmaio ou falta de ar intensa exigem atendimento urgente. Evite cargas máximas e mantenha pelo menos três repetições em reserva.</aside>";
-function detail(i) {
-  const [name, type, muscle, cue, warn, alt, speed, rest] = ex[i];
-  return `<small>${type}</small><h3>${name}</h3>${sequence(i)}<p>${cue}</p><p class="tempo">${speed} · descanso ${rest} s</p><p class="precaution">${warn}</p><details><summary>Músculos, alternativa e referências</summary><p>${muscle}</p><p>Alternativa · ${alt}</p>Contexto geral · ${source}</details>`;
-}
-const unit = (i) =>
-  [5, 7].includes(i)
-    ? "min"
-    : [4, 9].includes(i)
-      ? i === 4
-        ? "s/lado"
-        : "s"
-      : [6, 8, 10, 11].includes(i)
-        ? "rep/lado"
-        : "rep";
-function attributes(charts = false) {
-  return (
-    "<div class=grid>" +
-    measures
-      .map(([name, test, u], i) => {
-        const values = tests.filter((t) => t.i === i).map((t) => t.v);
-        return `<article><small>${name}</small><h2>${values.at(-1) ?? "—"} ${u}</h2>${test}${values.length ? `<p>Recorde · ${(i === 2 ? Math.min : Math.max)(...values)} ${u}</p>` : ""}${charts ? chart(values) : ""}</article>`;
-      })
-      .join("") +
-    "</div>"
-  );
-}
-function chart(a) {
-  if (!a.length) return "<p>Sem registros</p>";
-  let v = a.slice(-12),
-    max = Math.max(1, ...v.map(Math.abs));
-  return `<div class=bars>${v.map((n) => `<i style="height:${(Math.abs(n) * 95) / max}%"></i>`).join("")}</div>${v.join(" → ")}${v.length >= 3 && new Set(v.slice(-3)).size === 1 ? "<p>Possível estagnação · três valores iguais</p>" : ""}`;
-}
-const volume = (l) =>
-  l.rows.reduce((s, r) => s + r.kg * r.reps * r.sets * (r.id === 8 ? 2 : 1), 0);
-function evolution() {
-  const weeks = Array.from(
-    { length: Math.min(12, current().week + 1) },
-    (_, j) =>
-      logs.filter((l) => l.week === Math.max(0, current().week - 11) + j),
-  );
-  return (
-    "<p>Até 12 pontos, do mais antigo ao recente. Volume externo calculado em kg × repetições. Barras mostram magnitude.</p>" +
-    Array.from(new Set(logs.map((l) => l.cycle)), (c) => {
-      const a = logs.filter((l) => l.cycle === c);
-      return `<p>Ciclo ${c} · ${a.length} sessões · ${Math.round(a.reduce((n, l) => n + volume(l), 0))} kg</p>`;
-    }).join("") +
-    [
-      "Frequência semanal",
-      "Volume semanal estimado",
-      ex[1][0] + " · kg",
-      ex[8][0] + " · kg",
-    ]
-      .map(
-        (n, i) =>
-          `<article>${n}${chart(i < 2 ? weeks.map((a) => (i ? Math.round(a.reduce((s, l) => s + volume(l), 0)) : a.length)) : logs.flatMap((l) => l.rows.filter((r) => r.id === (i === 2 ? 1 : 8)).map((r) => r.kg)))}</article>`,
-      )
-      .join("") +
-    attributes(true)
-  );
-}
-const current = (q = {}) =>
-  plan({ ...data, start: data.start || Date.now() }, q);
-function settings() {
-  const p = data.profile;
-  return (
-    form(
-      [
-        ["age", "Idade", 18, 100],
-        ["weight", "Peso (kg)", 30, 300, 0.1],
-        ["height", "Altura (cm)", 110, 240],
-        ["days", "Dias disponíveis por semana", 1, 7],
-        ["run", "Corridas por semana", 0, 21],
-        ["other", "Outros treinos esportivos por semana", 0, 21],
-        [1, "Goblet habitual confortável (kg ou 0)", 0, 150, 0.1],
-        [8, "Remada habitual por braço (kg ou 0)", 0, 150, 0.1],
-      ]
-        .map(([k, l, a, b, s]) => field(k, l, a, b, p[k], s))
-        .join("") +
-        select(
-          "level",
-          "Experiência",
-          ["Base", "Intermediária", "Avançada"],
-          p.level,
-        ) +
-        select("gear", "Equipamento", ["Peso corporal", "Halteres"], p.gear) +
-        select(
-          "limit",
-          "Limitação física ou restrição médica?",
-          ["Sim", "Não"],
-          p.limit,
-        ),
-      "Salvar perfil",
-    ) +
-    "<p>Dados locais neste navegador. Limpar dados remove o histórico. Guarde uma cópia privada.</p><button id=backup>Exportar JSON</button><label>Restaurar backup JSON<input id=restore type=file accept=application/json,.json></label><p>No Safari, use Compartilhar → Adicionar à Tela de Início. Faça isso antes de começar a registrar dados.</p>"
-  );
-}
-function train() {
-  if (!data.start) return link(8, "Configure o perfil para começar");
-  return (
-    caution +
-    form(
-      select("pain", "Dor, tontura ou sintomas incomuns?", ["Sim", "Não"]) +
-        select("sleep", "Sono", ["Bom", "Regular", "Ruim"]) +
-        select("fatigue", "Fadiga muscular", ["Baixa", "Moderada", "Alta"]),
-      "Preparar sessão",
-    ) +
-    "<section></section>"
-  );
-}
-function session(q) {
-  const a = current(q);
-  if (a.block) {
-    $("section").textContent = a.block;
-    return;
-  }
-  $("section").innerHTML =
-    `<h2>${a.reduced ? "Sessão leve" : phases[a.w]}</h2>${a.review ? "Exercício com duas sessões incompletas retirado neste ciclo. " : ""}<aside>${a.reduced ? "Recuperação e equilíbrio. Sem movimentos explosivos hoje." : a.power ? "Potência para socos e chutes · empurre com rapidez e faça saltos baixos apenas com supervisão. Interrompa as séries quando perder velocidade ou controle." : "Base para socos e chutes · pratique sem contato, devagar e com equilíbrio. Priorize o controle do movimento."}</aside>Proposta estimada para ${data.profile.weight} kg e ${data.profile.height} cm. Na flexão, comece com os pés a cerca de ${Math.round(data.profile.height * 0.2)} cm da parede e ajuste para conforto. Zero indica ausência de carga externa. Para a primeira carga, use apenas peso leve já familiar sob orientação. Sem apoio firme, pule a remada. Use a versão livre se necessário. Registre apenas o realizado, com séries iguais. Use zero séries para pular.${form(a.items.map(({ id: i, sets, reps, kg }) => `<article>${detail(i)}<p>${sets} × ${reps} ${unit(i)} · ${kg ? kg + " kg ou menos (" + Math.round((kg / data.profile.weight) * 100) + "% do peso corporal)" : "sem carga"}</p><div class=grid>${field("s" + i, "Séries", 0, sets)}${field("r" + i, unit(i), 0, 500)}${[1, 8].includes(i) ? field("k" + i, "kg", 0, 150, "", 0.1) : ""}</div></article>`).join("") + select("result", "Desempenho vs. habitual", ["Com folga", "Estável", "Queda"]), "Registrar treino")}`;
-  $("section form").onsubmit = (e) => {
-    const v = read(e);
-    if (current(q).block || current(q).week !== a.week) return render();
-    const rows = a.items
-      .map(({ id, sets, reps }) => ({
-        id,
-        sets: +v["s" + id],
-        reps: +v["r" + id],
-        kg: +v["k" + id] || 0,
-        done: +v["s" + id] >= sets && +v["r" + id] >= reps,
-      }))
-      .filter((r) => r.sets && r.reps);
-    if (!rows.length) return alert("Registre pelo menos um exercício.");
-    logs.push({
-      time: Date.now(),
-      week: a.week,
-      cycle: a.cycle,
-      reduced: a.reduced,
-      result: v.result,
-      rows,
-      ...q,
-    });
-    save(7);
-  };
-}
-function read(e) {
-  e.preventDefault();
-  return Object.fromEntries(new FormData(e.target));
-}
-function save(i) {
+const date = (n) => new Date(n).toLocaleDateString("pt-BR");
+const escape = (s) =>
+  String(s)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+const selected = (a, b) => (String(a) === String(b) ? "selected" : "");
+const save = () => {
   try {
     localStorage.setItem(key, JSON.stringify(data));
+    return true;
   } catch {
-    alert("Falha ao salvar. Verifique o armazenamento.");
+    alert("Sem espaço para salvar. Exporte os dados.");
     location.reload();
-    return;
+    return false;
   }
-  location.hash = i;
+};
+const caution =
+  "<aside>Treino esportivo para adultos saudáveis. Interrompa ao sentir dor ou tontura. Dor no peito, desmaio ou falta de ar intensa exigem atendimento urgente. Não use cargas máximas nem treine até a falha.</aside>";
+const sources = `<details><summary>Fontes e limites do plano</summary><p>O <a href="https://pubmed.ncbi.nlm.nih.gov/41843416/">posicionamento do ACSM</a> orienta o uso de resistência progressiva, volume e velocidade de execução conforme o objetivo. Uma <a href="https://pubmed.ncbi.nlm.nih.gov/36834211/">revisão de esportes de combate</a> descreve benefícios físicos do treino de força.</p><p>A <a href="https://www.who.int/news-room/fact-sheets/detail/physical-activity">OMS</a> orienta a prática regular de atividade física. As séries, trocas de exercício e regras de recuperação são propostas do app. Não medem impacto nem substituem avaliação profissional.</p></details>`;
+function periodSelect(name, value) {
+  return `<select aria-label="Prazo de troca" name="${name}">${periods.map((n) => `<option value="${n}" ${selected(n, value)}>${n ? n + " semana" + (n === 1 ? "" : "s") : "Somente manual"}</option>`).join("")}</select>`;
+}
+function choose(k, title, values, v) {
+  return `<label>${title}<select name="${k}" required><option value="">Selecione</option>${values.map((x) => `<option ${selected(x, v)}>${x}</option>`).join("")}</select></label>`;
+}
+function slider(k, title, min, max, step, initial, u) {
+  const v = +data.profile[k] || (+data.profile[k] === 0 ? 0 : initial);
+  return `<label class=slider>${title}<output>${v} ${u}</output><input type=range name="${k}" min="${min}" max="${max}" step="${step}" value="${v}" data-unit="${u}"></label>`;
+}
+const num = (name, title, max, v = "", step = 1) =>
+  `<label>${title}<input required type=number inputmode="${step === 1 ? "numeric" : "decimal"}" name="${name}" min="0" max="${max}" value="${escape(v)}" step="${step}"></label>`;
+function profile() {
+  const p = data.profile;
+  const field = (k, l) => choose(k, l, options[k], p[k]);
+  return `<section class=hero><small>Preparação esportiva</small><h1>Seu perfil</h1><p>Força, controle e resistência.</p></section>
+ <p>Confira os valores sugeridos e ajuste as barras antes de salvar. Os dados ficam neste navegador.</p>
+ <form id=profile>
+ <article><small>01 / Corpo</small>${slider("age", "Idade", 18, 100, 1, 30, "anos")}${slider("height", "Altura", 110, 240, 1, 175, "cm")}${slider("weight", "Peso", 30, 300, 0.1, 75, "kg")}${field("limit", "Dor, limitação ou restrição médica?")}</article>
+ <article><small>02 / Recuperação</small>${slider("hours", "Sono habitual", 0, 14, 0.5, 8, "h")}${slider("water", "Água por dia", 0, 10, 0.1, 2, "L")}${field("meals", "Alimentação atual")}${field("routine", "Exigência física da rotina")}<p>Registre o que consome. A barra de água não indica uma meta.</p></article>
+ <article><small>03 / Objetivo</small>${field("goal", "Prioridade")}${field("level", "Experiência em musculação")}${field("running", "Corrida contínua confortável")}${field("gear", "Equipamento")}${slider("days", "Dias disponíveis", 1, 7, 1, 3, "/ semana")}${slider("run", "Corridas fora do app", 0, 21, 1, 0, "/ semana")}${slider("other", "Outras sessões esportivas", 0, 21, 1, 0, "/ semana")}
+ <div class=grid>${num(1, "Goblet habitual (kg)", 150, p[1] ?? 0, 0.1)}${num(8, "Remada por lado (kg)", 150, p[8] ?? 0, 0.1)}</div><p>Use zero sem carga conhecida.</p>
+ <label>Troca padrão dos exercícios${periodSelect("period", p.period ?? 4)}</label><p>As escolhas individuais prevalecem. Você pode manter um exercício enquanto houver progresso.</p></article>
+ ${caution}<button>Salvar e abrir rotina →</button></form>${sources}${storage()}`;
+}
+function storage() {
+  return '<details><summary>Dados e backup</summary><p>Limpar os dados do site apaga o histórico local. Guarde o arquivo em local privado.</p><button id=backup>Exportar JSON</button><label>Restaurar JSON<input id=restore type=file accept=".json,application/json"></label></details>';
+}
+function bindProfile() {
+  const f = $("#profile");
+  f.oninput = (e) => {
+    const x = e.target;
+    if (x.type === "range")
+      x.previousElementSibling.textContent = x.value + " " + x.dataset.unit;
+  };
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    const p = Object.fromEntries(new FormData(f));
+    p.version = 2;
+    if (data.profile.period !== p.period) data.rotationStart = Date.now();
+    data.profile = p;
+    data.start ??= Date.now();
+    if (!save()) return;
+    modes.forca = Math.max(0, groups.forca.indexOf(p.goal));
+    const destination =
+      p.goal === "Corrida"
+        ? "corrida"
+        : p.goal === "Artes marciais"
+          ? "artes"
+          : "forca";
+    if (location.hash === "#" + destination) render();
+    else location.hash = destination;
+  };
+}
+function bindStorage() {
+  $("#backup").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([JSON.stringify(data)], { type: "application/json" }),
+    );
+    a.download = "KRATOS.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  };
+  $("#restore").onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const next = parseBackup(await file.text());
+      if (
+        confirm(
+          "Substituir os dados deste aparelho pelo backup com " +
+            next.logs.length +
+            " treinos?",
+        )
+      ) {
+        localStorage.setItem(key, JSON.stringify(next));
+        location.hash = "perfil";
+        location.reload();
+      }
+    } catch {
+      alert(
+        "Não foi possível restaurar esse arquivo. Os dados anteriores foram mantidos.",
+      );
+    }
+  };
+}
+const modes = {
+  forca: Math.max(0, groups.forca.indexOf(data.profile.goal)),
+  corrida: 0,
+  artes: 0,
+};
+const descriptions = {
+  forca: [
+    "Volume moderado para massa muscular. Termine com três repetições em reserva.",
+    "Repetições curtas e controladas. Mantenha três em reserva, sem testar máximas.",
+    "Coordenação sem contato e potência muscular. Pare ao perder velocidade ou equilíbrio.",
+  ],
+  corrida: [
+    "Ritmo confortável. Você deve conseguir conversar durante o percurso.",
+    "Trechos fortes sustentáveis com recuperação andando. Nunca corra a toda velocidade até a exaustão.",
+  ],
+  artes: [
+    "Kickboxing · coordenação de braços e esquiva lateral no ar.",
+    "Jiu-Jitsu · mobilidade, controle de quadril e ponte no solo.",
+    "Muay Thai · equilíbrio e coordenação das pernas no ar.",
+  ],
+};
+const videoIds = [10, 11, 13, 14, 16];
+function lesson(id) {
+  const [name, type, muscle, cue, warn, alt, speed, rest] = ex[id],
+    art = artId(id);
+  return `<small>${type}</small><h3>${name}</h3>${sequence(art)}<p>${cue}</p>
+ ${videoIds.includes(art) ? `<video controls playsinline muted loop preload=none aria-label="Demonstração de ${name}" src="media/${art}.mp4"></video><p class=hint>Vídeo ilustrativo · 6 s · legendas integradas · sem áudio</p>` : ""}
+ <p class=tempo>${speed} · pausa entre séries ${rest} s</p><p class=precaution>${warn}</p><details><summary>Foco e alternativa</summary>${muscle} · ${alt}</details>`;
+}
+function workout(area) {
+  const m = modes[area],
+    s = status(data);
+  return `<section class=hero><small>Ciclo ${s.cycle} · semana ${s.w + 1}/8</small><h1>${tabs[area]}</h1><p>${phases[s.w]} · ${s.count}/${s.days} sessões na semana</p></section>
+ <div class=switch>${groups[area].map((name, i) => `<button data-mode="${i}" aria-pressed="${m === i}">${name}</button>`).join("")}</div>
+ <p>${descriptions[area][m]}</p>
+ ${area === "artes" ? "<aside>Prática individual sem contato. Aprenda com instrutor qualificado em ambiente esportivo. Em conflitos reais, afaste-se, busque abrigo e peça ajuda.</aside>" : ""}
+ ${caution}<form id=check><article><small>Como você está hoje?</small>${choose("pain", "Dor, tontura ou sintomas incomuns?", ["Sim", "Não"])}${choose("sleep", "Sono da última noite", ["Bom", "Regular", "Ruim"])}${choose("fatigue", "Fadiga muscular", ["Baixa", "Moderada", "Alta"])}<button>Preparar sessão →</button></article></form>
+ <div id=session aria-live=polite></div>
+ ${area === "artes" ? `<details id=study><summary>Ver aulas e vídeos · ${groups.artes[m]}</summary>${[[10, 13], [14], [16, 11]][m].map((i) => `<article>${lesson(i)}</article>`).join("")}</details>` : ""}${sources}`;
+}
+function card(item, n) {
+  const { id, choices, index, sets, reps, period, next, kg } = item;
+  return `<article class=exercise data-id="${id}">${lesson(id)}
+ <h3>${sets} × ${reps} ${unit(id)}</h3>
+ <p>${kg ? kg + " kg ou menos · carga anterior" : "Sem carga externa indicada"}${item.easy ? " · duas sessões com folga" : ""}</p>
+ <div class=swap><label>Trocar a cada ${periodSelect("period" + n, period)}</label>
+ <button type=button data-swap="${n}">Trocar agora</button></div>
+ <p class=hint>${next ? "Próxima troca em " + date(next) : "Troca manual"} · ${ex[choices[(index + 1) % choices.length]][0]}</p>
+ <div class=grid>${num("s" + n, "Séries feitas", sets)}${num("r" + n, unit(id), 500)}${loaded(id) ? num("k" + n, "kg", 150, "", 0.1) : ""}</div></article>`;
+}
+function bindWorkout(area) {
+  document.querySelectorAll("[data-mode]").forEach(
+    (el) =>
+      (el.onclick = () => {
+        modes[area] = +el.dataset.mode;
+        render();
+      }),
+  );
+  const check = $("#check"),
+    target = $("#session");
+  check.onchange = () => {
+    target.replaceChildren();
+    if (check.elements.pain.value === "Sim")
+      target.textContent = "Pare e procure avaliação profissional.";
+  };
+  check.onsubmit = (e) => {
+    e.preventDefault();
+    const q = Object.fromEntries(new FormData(check)),
+      mode = modes[area];
+    const make = () => plan(data, area, mode, q);
+    const a = make();
+    if (a.block) {
+      target.innerHTML = "<aside>" + a.block + "</aside>";
+      return;
+    }
+    const advice = a.light
+      ? "Volume reduzido por recuperação, rotina ou desempenho. Sem corrida intensa ou explosão."
+      : area === "corrida" && mode === 1 && !a.runner
+        ? "Intervalos fortes substituídos por base leve. Exigem corrida confortável por 30 minutos, recuperação e rotina compatíveis."
+        : area === "forca" && mode === 2 && !a.power
+          ? "Priorize a base neste momento. A progressão rápida depende de experiência e recuperação."
+          : "Treine com controle e termine antes da falha.";
+    target.innerHTML = `<h2>${a.track}</h2><aside>${advice}</aside><p>${data.profile.weight} kg · ${data.profile.height} cm · respeite sua amplitude. Registre o realizado por série. Para pular, informe zero nos campos do exercício. Troque antes de preencher.</p>
+ <form id=record>${a.items.map(card).join("")}${choose("result", "Desempenho em relação ao habitual", ["Com folga", "Estável", "Queda"])}<button>Salvar sessão</button></form>`;
+    const f = $("#record");
+    function change(n, swap) {
+      const old = a.items[n],
+        el = f.querySelectorAll(".exercise")[n];
+      if (
+        swap &&
+        Array.from(el.querySelectorAll("input")).some((x) => x.value) &&
+        !confirm("Limpar apenas os valores deste exercício e trocar?")
+      )
+        return;
+      data.rotation ??= {};
+      data.rotation[old.key] = {
+        index: (old.index + Number(swap)) % old.choices.length,
+        from: Date.now(),
+        period: +f.elements["period" + n].value,
+      };
+      if (!save()) return;
+      const fresh = make();
+      if (fresh.block || fresh.week !== a.week) return render();
+      const item = (a.items[n] = fresh.items[n]);
+      if (swap) el.outerHTML = card(item, n);
+      else
+        el.querySelector(".swap + .hint").textContent =
+          (item.next ? "Próxima troca em " + date(item.next) : "Troca manual") +
+          " · " +
+          ex[item.choices[(item.index + 1) % item.choices.length]][0];
+    }
+    f.onclick = (e) => {
+      if (e.target.dataset.swap !== undefined)
+        change(+e.target.dataset.swap, true);
+    };
+    f.onchange = (e) => {
+      if (e.target.name.startsWith("period"))
+        change(+e.target.name.slice(6), false);
+    };
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      const fresh = make();
+      if (
+        fresh.block ||
+        fresh.week !== a.week ||
+        fresh.items.some((x, n) => x.id !== a.items[n].id)
+      ) {
+        alert("Sessão desatualizada. Prepare uma nova sessão.");
+        return render();
+      }
+      const v = Object.fromEntries(new FormData(f));
+      const rows = a.items
+        .map(({ id, sets, reps }, n) => ({
+          id,
+          sets: +v["s" + n],
+          reps: +v["r" + n],
+          kg: +v["k" + n] || 0,
+          done: +v["s" + n] >= sets && +v["r" + n] >= reps,
+        }))
+        .filter((r) => r.sets && r.reps);
+      if (!rows.length) return alert("Registre pelo menos um exercício.");
+      data.logs.push({
+        time: Date.now(),
+        week: a.week,
+        cycle: a.cycle,
+        reduced: a.light,
+        track: a.track,
+        result: v.result,
+        rows,
+        ...q,
+      });
+      if (save()) location.hash = "diario";
+    };
+  };
+}
+function progress() {
+  const ids = [...new Set(data.logs.flatMap((l) => l.rows.map((r) => r.id)))];
+  if (!ids.length) return "";
+  return `<article><small>Progresso por exercício</small><label>Comparar registros<select id=metric>${ids.map((id) => `<option value="${id}">${ex[id][0]}</option>`).join("")}</select></label><div id=trend></div></article>`;
+}
+function bindProgress() {
+  const select = $("#metric");
+  if (!select) return;
+  select.onchange = () => {
+    const id = +select.value;
+    const rows = data.logs
+      .flatMap((l) =>
+        l.rows
+          .filter((r) => r.id === id)
+          .map((r) => ({
+            time: l.time,
+            value: loaded(id) ? r.kg : r.sets * r.reps,
+          })),
+      )
+      .slice(-12);
+    const max = Math.max(1, ...rows.map((r) => r.value));
+    $("#trend").innerHTML =
+      `<p>${loaded(id) ? "Carga registrada (kg)" : "Volume por sessão (" + unit(id) + ")"} · últimos ${rows.length} registros</p><div class=bars>${rows.map((r) => `<i style="height:${(100 * r.value) / max}%"></i>`).join("")}</div>${rows.map((r) => date(r.time) + " · " + r.value).join("<br>")}`;
+  };
+  select.onchange();
+}
+function diary() {
+  return `<h1>Diário</h1><p>${data.logs.length} sessões · ${data.tests.length} avaliações</p>${progress()}${[
+    ...data.logs,
+    ...data.tests,
+  ]
+    .sort((a, b) => b.time - a.time)
+    .map(
+      (l) =>
+        `<article><small>${date(l.time)}</small>${l.rows ? `<h3>${escape(l.track || "Treino anterior")}</h3>Ciclo ${l.cycle} · semana ${(l.week % 8) + 1} · ${escape(l.result)}` + l.rows.map((r) => `<p>${ex[r.id][0]} · ${r.sets} × ${r.reps} ${unit(r.id)}${r.kg ? " · " + r.kg + " kg" : ""}</p>`).join("") : measures[l.i] + " · " + l.v}</article>`,
+    )
+    .join("")}${storage()}`;
 }
 function render() {
-  const i = Number(location.hash.slice(1)) || 0,
-    a = current();
-  $("nav").innerHTML = tabs
-    .map((t, j) => (j === i ? `<b>${t}</b>` : link(j)))
+  const requested = location.hash.slice(1),
+    done = ready(data.profile);
+  const area = done && Object.hasOwn(tabs, requested) ? requested : "perfil";
+  $("nav").innerHTML = Object.entries(tabs)
+    .filter(([id]) => done || id === "perfil")
+    .map(([id, name]) =>
+      id === area ? `<b>${name}</b>` : `<a href="#${id}">${name}</a>`,
+    )
     .join("");
-  $("nav b")?.scrollIntoView({ inline: "center" });
-  const pages = [
-    () =>
-      `<section class=hero><small>Ciclo 0${a.cycle} &nbsp; / &nbsp; Semana ${a.w + 1} de 8</small><h1>${phases[a.w]}</h1><div class=track>${phases.map((_, j) => `<i class="${j <= a.w ? "on" : ""}"></i>`).join("")}</div><p>${data.start ? a.count + " de " + a.days + " sessões nesta semana" : "Potência para socos e chutes"}</p>${link(data.start ? 1 : 8, data.start ? "Preparar treino →" : "Configurar perfil →")}</section><h2>Perfil físico</h2>${attributes()}<p>${link(5, "Registrar avaliação →")}</p><details><summary>Plano de oito semanas</summary>${phases.map((p, j) => `<p>0${j + 1} · ${p}</p>`).join("")}</details>`,
-    train,
-    () =>
-      "<p>Últimas medidas informadas. A preensão é um indicador específico de força, sem estimar a força global.</p>" +
-      attributes() +
-      link(5),
-    evolution,
-    () =>
-      caution +
-      ex
-        .map(
-          (_, j) =>
-            `<article>${detail(j)}Base · ${baseSets[j]} × ${baseReps[j]} ${unit(j)} · ${[1, 8].includes(j) ? "halter leve habitual" : "sem carga externa"}</article>`,
-        )
-        .join(""),
-    () =>
-      caution +
-      "<p>Transcreva avaliações já realizadas com orientação profissional. Repita sempre nas mesmas condições.</p>" +
-      form(
-        select(
-          "test",
-          "Medida",
-          measures.map((m) => m.join(" · ")),
-        ) + field("v", "Resultado medido", 0.01, 5000, "", 0.01),
-        "Salvar avaliação",
-      ),
-    () =>
-      `<article>${source}<p>O posicionamento do ACSM reúne revisões sobre prescrição resistida em adultos saudáveis. Consulte também o <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/">texto integral</a> da mesma publicação.</p><p>A revisão de 2023 trata da preparação de força em modalidades olímpicas de combate. A aplicação a outras modalidades exige avaliação individual.</p></article><aside>O ciclo, as doses e os limites do aplicativo são regras experimentais. Estas referências dão contexto geral, sem validar cada exercício ou o algoritmo. Novos estudos passam por revisão humana.</aside>`,
-    () =>
-      [...logs, ...tests]
-        .sort((x, y) => y.time - x.time)
-        .map(
-          (l) =>
-            `<article><small>${date(l.time)}</small>${l.rows ? `Ciclo ${l.cycle} · S${(l.week % 8) + 1} · ${l.result}<p>Sono ${l.sleep} · Fadiga ${l.fatigue}</p>` + l.rows.map((r) => `<p>${ex[r.id][0]} · ${r.sets} × ${r.reps} ${unit(r.id)} · ${r.kg} kg</p>`).join("") : measures[l.i][0] + " · " + l.v + " " + measures[l.i][2]}</article>`,
-        )
-        .join("") || "Nenhum registro ainda.",
-    settings,
-  ];
   $("main").innerHTML =
-    (i ? `<h1>${tabs[i]}</h1>` : "") + (pages[i] || pages[0])();
-  if ($("form"))
-    $("form").onsubmit = (e) => {
-      const v = read(e);
-      if (i === 1) return session(v);
-      if (i === 8) {
-        data.profile = v;
-        data.start ??= Date.now();
-        save(0);
-      }
-      if (i === 5) {
-        tests.push({
-          time: Date.now(),
-          i: measures.findIndex((m) => m.join(" · ") === v.test),
-          v: +v.v,
-        });
-        save(2);
-      }
-    };
-  if (i === 1 && $("form"))
-    $("form").onchange = () => {
-      $("section").replaceChildren();
-      const q = Object.fromEntries(new FormData($("form")));
-      if (q.pain === "Sim" || q.sleep === "Ruim" || q.fatigue === "Alta")
-        $("section").textContent = current(q).block;
-    };
-  if ($("#restore"))
-    $("#restore").onchange = async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      try {
-        const next = parseBackup(await file.text());
-        if (
-          !confirm(
-            "Substituir todos os dados locais pelo backup com " +
-              next.logs.length +
-              " treinos e " +
-              next.tests.length +
-              " avaliações? Exporte os dados atuais antes de prosseguir.",
-          )
-        )
-          return;
-        localStorage.setItem(key, JSON.stringify(next));
-        location.reload();
-      } catch {
-        alert(
-          "Não foi possível restaurar. Verifique o arquivo e o espaço disponível.",
-        );
-      } finally {
-        e.target.value = "";
-      }
-    };
-  if ($("#backup"))
-    $("#backup").onclick = () => {
-      let a = document.createElement("a");
-      a.href = URL.createObjectURL(
-        new Blob([JSON.stringify(data)], { type: "application/json" }),
-      );
-      a.download = "kratos.json";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-    };
+    area === "perfil" ? profile() : area === "diario" ? diary() : workout(area);
+  if (area === "diario") bindProgress();
+  if (area === "perfil") bindProfile();
+  if ($("#restore")) bindStorage();
+  if (groups[area]) bindWorkout(area);
+  $("nav b").scrollIntoView({ inline: "center" });
   scrollTo(0, 0);
 }
-onhashchange = render;
+window.onhashchange = render;
+window.onstorage = (e) => {
+  if (e.key === key) location.reload();
+};
+navigator.serviceWorker?.register("./sw.js");
 render();
