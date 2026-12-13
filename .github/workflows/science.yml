@@ -1,0 +1,22 @@
+name: Triagem científica
+on:
+  schedule:
+    - cron: '17 7 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: evidence
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 science.py
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add studies.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Atualizar triagem bibliográfica semanal"
+            git push
+          fi
