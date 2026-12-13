@@ -98,6 +98,14 @@ export function parseBackup(text, now = Date.now()) {
       );
     }
   }
+  if (d.daily !== undefined) {
+    const q = d.daily;
+    check(q && typeof q.day === "string" && Number.isFinite(Date.parse(q.day)) &&
+      ["Sim", "Não"].includes(q.pain) &&
+      ["Bom", "Regular", "Ruim"].includes(q.sleep) &&
+      ["Baixa", "Moderada", "Alta"].includes(q.fatigue));
+  }
+  check(d.showGuides === undefined || typeof d.showGuides === "boolean");
   return d;
 }
 export const options = {

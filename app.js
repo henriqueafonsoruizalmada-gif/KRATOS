@@ -68,7 +68,7 @@ function profile() {
  <article><small>03 / Objetivo</small>${field("goal", "Prioridade")}${field("level", "Experiência em musculação")}${field("running", "Corrida contínua confortável")}${field("gear", "Equipamento")}${slider("days", "Dias disponíveis", 1, 7, 1, 3, "/ semana")}${slider("run", "Corridas fora do app", 0, 21, 1, 0, "/ semana")}${slider("other", "Outras sessões esportivas", 0, 21, 1, 0, "/ semana")}
  <div class=grid>${num(1, "Goblet habitual (kg)", 150, p[1] ?? 0, 0.1)}${num(8, "Remada por lado (kg)", 150, p[8] ?? 0, 0.1)}</div><p>Use zero sem carga conhecida.</p>
  <label>Troca padrão dos exercícios${periodSelect("period", p.period ?? 4)}</label><p>As escolhas individuais prevalecem. Você pode manter um exercício enquanto houver progresso.</p></article>
- ${caution}<button>Salvar e abrir rotina →</button></form>${sources}${storage()}`;
+ ${readiness()}${caution}<button>Salvar e abrir rotina →</button></form>${sources}${storage()}`;
 }
 function storage() {
   return '<details><summary>Dados e backup</summary><p>Limpar os dados do site apaga o histórico local. Guarde o arquivo em local privado.</p><button id=backup>Exportar JSON</button><label>Restaurar JSON<input id=restore type=file accept=".json,application/json"></label></details>';
@@ -83,12 +83,18 @@ function bindProfile() {
   f.onsubmit = (e) => {
     e.preventDefault();
     const p = Object.fromEntries(new FormData(f));
+    const { pain, sleep, fatigue } = p;
+    data.daily = { day: today(), pain, sleep, fatigue };
+    delete p.pain;
+    delete p.sleep;
+    delete p.fatigue;
     p.version = 2;
     if (data.profile.period !== p.period) data.rotationStart = Date.now();
     data.profile = p;
     data.start ??= Date.now();
-    if (!save()) return;
     modes.forca = Math.max(0, groups.forca.indexOf(p.goal));
+    data.modes = { ...modes };
+    if (!save()) return;
     const destination =
       p.goal === "Corrida"
         ? "corrida"
@@ -137,154 +143,179 @@ const modes = {
   corrida: 0,
   artes: 0,
 };
+for (const area of Object.keys(groups)) {
+  const saved = data.modes?.[area];
+  if (Number.isInteger(saved) && groups[area][saved]) modes[area] = saved;
+}
 const descriptions = {
   forca: [
-    "Volume moderado para massa muscular. Termine com três repetições em reserva.",
-    "Repetições curtas e controladas. Mantenha três em reserva, sem testar máximas.",
-    "Coordenação sem contato e potência muscular. Pare ao perder velocidade ou equilíbrio.",
+    "Aumentar a massa muscular com séries de volume moderado e execução controlada.",
+    "Desenvolver força para mover cargas com controle, sem testar o máximo.",
+    "Desenvolver a capacidade de produzir força rapidamente, preservando a coordenação.",
   ],
   corrida: [
-    "Ritmo confortável. Você deve conseguir conversar durante o percurso.",
-    "Trechos fortes sustentáveis com recuperação andando. Nunca corra a toda velocidade até a exaustão.",
+    "Melhorar a resistência aeróbica para correr por mais tempo em ritmo confortável.",
+    "Sustentar um ritmo forte por mais tempo, alternando corrida e caminhada sem esforço máximo.",
   ],
   artes: [
-    "Kickboxing · coordenação de braços e esquiva lateral no ar.",
-    "Jiu-Jitsu · mobilidade, controle de quadril e ponte no solo.",
-    "Muay Thai · equilíbrio e coordenação das pernas no ar.",
+    "Desenvolver coordenação de braços e deslocamento lateral no Kickboxing sem contato.",
+    "Melhorar a mobilidade do quadril e a estabilidade do tronco no solo para o Jiu-Jitsu.",
+    "Desenvolver equilíbrio e controle das pernas no Muay Thai sem contato.",
   ],
 };
-const videoIds = [10, 11, 13, 14, 16];
-function lesson(id) {
-  const [name, type, muscle, cue, warn, alt, speed, rest] = ex[id],
-    art = artId(id);
-  return `<small>${type}</small><h3>${name}</h3>${sequence(art)}<p>${cue}</p>
- ${videoIds.includes(art) ? `<video controls playsinline muted loop preload=none aria-label="Demonstração de ${name}" src="media/${art}.mp4"></video><p class=hint>Vídeo ilustrativo · 6 s · legendas integradas · sem áudio</p>` : ""}
- <p class=tempo>${speed} · pausa entre séries ${rest} s</p><p class=precaution>${warn}</p><details><summary>Foco e alternativa</summary>${muscle} · ${alt}</details>`;
+const today = () => new Date().toDateString();
+function readiness() {
+  const q = data.daily?.day === today() ? data.daily : {};
+  return `<article id=today><small>04 / Como você está hoje?</small>${choose("pain", "Dor, tontura ou sintomas incomuns?", ["Sim", "Não"], q.pain)}${choose("sleep", "Sono da última noite", ["Bom", "Regular", "Ruim"], q.sleep)}${choose("fatigue", "Fadiga muscular", ["Baixa", "Moderada", "Alta"], q.fatigue)}</article>`;
 }
-function workout(area) {
-  const m = modes[area],
-    s = status(data);
-  return `<section class=hero><small>Ciclo ${s.cycle} · semana ${s.w + 1}/8</small><h1>${tabs[area]}</h1><p>${phases[s.w]} · ${s.count}/${s.days} sessões na semana</p></section>
- <div class=switch>${groups[area].map((name, i) => `<button data-mode="${i}" aria-pressed="${m === i}">${name}</button>`).join("")}</div>
- <p>${descriptions[area][m]}</p>
- ${area === "artes" ? "<aside>Prática individual sem contato. Aprenda com instrutor qualificado em ambiente esportivo. Em conflitos reais, afaste-se, busque abrigo e peça ajuda.</aside>" : ""}
- ${caution}<form id=check><article><small>Como você está hoje?</small>${choose("pain", "Dor, tontura ou sintomas incomuns?", ["Sim", "Não"])}${choose("sleep", "Sono da última noite", ["Bom", "Regular", "Ruim"])}${choose("fatigue", "Fadiga muscular", ["Baixa", "Moderada", "Alta"])}<button>Preparar sessão →</button></article></form>
- <div id=session aria-live=polite></div>
- ${area === "artes" ? `<details id=study><summary>Ver aulas e vídeos · ${groups.artes[m]}</summary>${[[10, 13], [14], [16, 11]][m].map((i) => `<article>${lesson(i)}</article>`).join("")}</details>` : ""}${sources}`;
+function currentPlan(area) {
+  if (data.daily?.day !== today())
+    return {
+      block: "Atualize o sono, a fadiga e os sintomas de hoje no Perfil.",
+    };
+  const { pain, sleep, fatigue } = data.daily;
+  return plan(data, area, modes[area], { pain, sleep, fatigue });
+}
+const illustrated = () => data.showGuides !== false;
+const videoIds = [10, 11, 13, 14, 16];
+function guide(id) {
+  const [name, , muscle, cue, warn, alt, speed] = ex[id],
+    art = artId(id);
+  return `<div class=guide>${sequence(art)}<p>${cue}</p>
+ ${videoIds.includes(art) ? `<video controls playsinline muted loop preload=none aria-label="Demonstração de ${name}" src="media/${art}.mp4"></video>` : ""}
+ <p class=tempo>${speed}</p><p class=precaution>${warn}</p><details><summary>Foco e alternativa</summary>${muscle} · ${alt}</details></div>`;
 }
 function card(item, n) {
   const { id, choices, index, sets, reps, period, next, kg } = item;
-  return `<article class=exercise data-id="${id}">${lesson(id)}
- <h3>${sets} × ${reps} ${unit(id)}</h3>
- <p>${kg ? kg + " kg ou menos · carga anterior" : "Sem carga externa indicada"}${item.easy ? " · duas sessões com folga" : ""}</p>
- <div class=swap><label>Trocar a cada ${periodSelect("period" + n, period)}</label>
- <button type=button data-swap="${n}">Trocar agora</button></div>
- <p class=hint>${next ? "Próxima troca em " + date(next) : "Troca manual"} · ${ex[choices[(index + 1) % choices.length]][0]}</p>
- <div class=grid>${num("s" + n, "Séries feitas", sets)}${num("r" + n, unit(id), 500)}${loaded(id) ? num("k" + n, "kg", 150, "", 0.1) : ""}</div></article>`;
+  return `<li class=exercise data-id="${id}"><div class=dose><small>${String(n + 1).padStart(2, "0")}</small><div><h3>${ex[id][0]}</h3><span>${sets} × ${reps} ${unit(id)}${kg ? " · até " + kg + " kg" : ""}${sets > 1 ? " · pausa " + ex[id][7] + " s" : ""}</span></div>
+ <button type=button class=swapToggle aria-label="Trocar ${ex[id][0]}" aria-expanded=false aria-controls="swap${n}">⇄</button></div>
+ <div id="swap${n}" hidden><div class=swap><label>Trocar a cada ${periodSelect("period" + n, period)}</label><button type=button data-swap="${n}">Trocar agora</button></div>
+ <p class=hint>${next ? "Próxima troca em " + date(next) : "Troca manual"} · ${ex[choices[(index + 1) % choices.length]][0]}</p></div>
+ ${illustrated() ? guide(id) : ""}</li>`;
+}
+function workout(area) {
+  const m = modes[area],
+    s = status(data),
+    a = currentPlan(area);
+  const advice = a.light
+    ? "Recuperação hoje · sessão leve em vez da rotina habitual."
+    : area === "corrida" && m === 1 && !a.runner
+      ? "Base leve antes dos intervalos. Progrida quando correr 30 minutos confortavelmente e estiver recuperado."
+      : area === "forca" && m === 2 && !a.power
+        ? "Fase de base · priorize controle antes de acelerar."
+        : "";
+  return `<section class=hero><small>Ciclo ${s.cycle} · semana ${s.w + 1}/8</small><h1>${tabs[area]}</h1><p>${phases[s.w]} · ${s.count}/${s.days} sessões na semana</p></section>
+ <div class=switch>${groups[area].map((name, i) => `<button data-mode="${i}" aria-pressed="${m === i}">${name}</button>`).join("")}</div>
+ <p class=objective>${descriptions[area][m]}</p>
+ <button type=button id=guides role=switch aria-checked="${illustrated()}"><span>Ilustrações e explicações</span><strong>${illustrated() ? "Ativado" : "Desativado"}</strong></button>
+ <section id=session>${
+   a.block
+     ? `<aside>${a.block} <a href="#perfil">Perfil →</a></aside>`
+     : `
+ ${advice ? `<aside>${advice}</aside>` : ""}
+ ${a.items.some((x) => x.id === 3) ? "<aside>Saltos somente com supervisão e domínio da aterrissagem.</aside>" : ""}
+ <ol id=record>${a.items.map(card).join("")}</ol>
+ <a class=journal href="#diario/${area}">Registrar no Diário →</a>`
+ }</section>
+ ${illustrated() && area === "artes" ? `<details id=study><summary>Aulas e vídeos · ${groups.artes[m]}</summary>${[[10, 13], [14], [16, 11]][m].map((id) => `<article><h3>${ex[id][0]}</h3>${guide(id)}</article>`).join("")}</details>` : ""}
+ ${illustrated() ? caution + sources : ""}`;
 }
 function bindWorkout(area) {
   document.querySelectorAll("[data-mode]").forEach(
     (el) =>
       (el.onclick = () => {
         modes[area] = +el.dataset.mode;
+        data.modes = { ...modes };
+        save();
         render();
       }),
   );
-  const check = $("#check"),
-    target = $("#session");
-  check.onchange = () => {
-    target.replaceChildren();
-    if (check.elements.pain.value === "Sim")
-      target.textContent = "Pare e procure avaliação profissional.";
+  $("#guides").onclick = () => {
+    data.showGuides = !illustrated();
+    if (save()) {
+      $("main").innerHTML = workout(area);
+      bindWorkout(area);
+      $("#guides").focus({ preventScroll: true });
+    }
   };
-  check.onsubmit = (e) => {
+  const list = $("#record");
+  if (!list) return;
+  function change(n, swap) {
+    const a = currentPlan(area);
+    const el = list.children[n],
+      old = a.items?.[n];
+    if (!old || old.id !== +el.dataset.id) return render();
+    data.rotation ??= {};
+    data.rotation[old.key] = {
+      index: (old.index + Number(swap)) % old.choices.length,
+      from: Date.now(),
+      period: +el.querySelector("select").value,
+    };
+    if (!save()) return;
+    const item = currentPlan(area).items[n];
+    el.outerHTML = card(item, n);
+    if (!swap) list.children[n].querySelector(".swapToggle").click();
+  }
+  list.onclick = (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    if (btn.classList.contains("swapToggle")) {
+      const panel = document.getElementById(btn.getAttribute("aria-controls"));
+      panel.hidden = !panel.hidden;
+      btn.setAttribute("aria-expanded", String(!panel.hidden));
+    } else if (btn.dataset.swap !== undefined) change(+btn.dataset.swap, true);
+  };
+  list.onchange = (e) => {
+    if (e.target.name?.startsWith("period"))
+      change(+e.target.name.slice(6), false);
+  };
+}
+function logForm(area) {
+  const a = currentPlan(area);
+  if (a.block) return `<aside>${a.block}</aside>`;
+  return `<form id=log><h2>${a.track}</h2><p>Registre apenas o realizado. Use zero para pular um exercício.</p>${a.items.map(({ id, sets }, n) => `<article><h3>${ex[id][0]}</h3><div class=grid>${num("s" + n, "Séries feitas", sets)}${num("r" + n, unit(id), 500)}${loaded(id) ? num("k" + n, "kg", 150, "", 0.1) : ""}</div></article>`).join("")}
+ ${choose("result", "Desempenho em relação ao habitual", ["Com folga", "Estável", "Queda"])}<button>Salvar sessão</button></form>`;
+}
+function bindLog(area) {
+  const a = currentPlan(area),
+    f = $("#log");
+  if (!f) return;
+  f.onsubmit = (e) => {
     e.preventDefault();
-    const q = Object.fromEntries(new FormData(check)),
-      mode = modes[area];
-    const make = () => plan(data, area, mode, q);
-    const a = make();
-    if (a.block) {
-      target.innerHTML = "<aside>" + a.block + "</aside>";
-      return;
+    const fresh = currentPlan(area);
+    if (
+      fresh.block ||
+      fresh.week !== a.week ||
+      fresh.items.some((x, n) => x.id !== a.items[n]?.id)
+    ) {
+      alert("Sessão desatualizada. Confira a rotina novamente.");
+      return render();
     }
-    const advice = a.light
-      ? "Volume reduzido por recuperação, rotina ou desempenho. Sem corrida intensa ou explosão."
-      : area === "corrida" && mode === 1 && !a.runner
-        ? "Intervalos fortes substituídos por base leve. Exigem corrida confortável por 30 minutos, recuperação e rotina compatíveis."
-        : area === "forca" && mode === 2 && !a.power
-          ? "Priorize a base neste momento. A progressão rápida depende de experiência e recuperação."
-          : "Treine com controle e termine antes da falha.";
-    target.innerHTML = `<h2>${a.track}</h2><aside>${advice}</aside><p>${data.profile.weight} kg · ${data.profile.height} cm · respeite sua amplitude. Registre o realizado por série. Para pular, informe zero nos campos do exercício. Troque antes de preencher.</p>
- <form id=record>${a.items.map(card).join("")}${choose("result", "Desempenho em relação ao habitual", ["Com folga", "Estável", "Queda"])}<button>Salvar sessão</button></form>`;
-    const f = $("#record");
-    function change(n, swap) {
-      const old = a.items[n],
-        el = f.querySelectorAll(".exercise")[n];
-      if (
-        swap &&
-        Array.from(el.querySelectorAll("input")).some((x) => x.value) &&
-        !confirm("Limpar apenas os valores deste exercício e trocar?")
-      )
-        return;
-      data.rotation ??= {};
-      data.rotation[old.key] = {
-        index: (old.index + Number(swap)) % old.choices.length,
-        from: Date.now(),
-        period: +f.elements["period" + n].value,
-      };
-      if (!save()) return;
-      const fresh = make();
-      if (fresh.block || fresh.week !== a.week) return render();
-      const item = (a.items[n] = fresh.items[n]);
-      if (swap) el.outerHTML = card(item, n);
-      else
-        el.querySelector(".swap + .hint").textContent =
-          (item.next ? "Próxima troca em " + date(item.next) : "Troca manual") +
-          " · " +
-          ex[item.choices[(item.index + 1) % item.choices.length]][0];
-    }
-    f.onclick = (e) => {
-      if (e.target.dataset.swap !== undefined)
-        change(+e.target.dataset.swap, true);
-    };
-    f.onchange = (e) => {
-      if (e.target.name.startsWith("period"))
-        change(+e.target.name.slice(6), false);
-    };
-    f.onsubmit = (e) => {
-      e.preventDefault();
-      const fresh = make();
-      if (
-        fresh.block ||
-        fresh.week !== a.week ||
-        fresh.items.some((x, n) => x.id !== a.items[n].id)
-      ) {
-        alert("Sessão desatualizada. Prepare uma nova sessão.");
-        return render();
-      }
-      const v = Object.fromEntries(new FormData(f));
-      const rows = a.items
-        .map(({ id, sets, reps }, n) => ({
-          id,
-          sets: +v["s" + n],
-          reps: +v["r" + n],
-          kg: +v["k" + n] || 0,
-          done: +v["s" + n] >= sets && +v["r" + n] >= reps,
-        }))
-        .filter((r) => r.sets && r.reps);
-      if (!rows.length) return alert("Registre pelo menos um exercício.");
-      data.logs.push({
-        time: Date.now(),
-        week: a.week,
-        cycle: a.cycle,
-        reduced: a.light,
-        track: a.track,
-        result: v.result,
-        rows,
-        ...q,
-      });
-      if (save()) location.hash = "diario";
-    };
+    const v = Object.fromEntries(new FormData(f));
+    const rows = a.items
+      .map(({ id, sets, reps }, n) => ({
+        id,
+        sets: +v["s" + n],
+        reps: +v["r" + n],
+        kg: +v["k" + n] || 0,
+        done: +v["s" + n] >= sets && +v["r" + n] >= reps,
+      }))
+      .filter((r) => r.sets && r.reps);
+    if (!rows.length) return alert("Registre pelo menos um exercício.");
+    const { pain, sleep, fatigue } = data.daily;
+    data.logs.push({
+      time: Date.now(),
+      week: a.week,
+      cycle: a.cycle,
+      reduced: a.light,
+      track: a.track,
+      result: v.result,
+      rows,
+      pain,
+      sleep,
+      fatigue,
+    });
+    if (save()) location.hash = "diario";
   };
 }
 function progress() {
@@ -326,7 +357,7 @@ function diary() {
     .join("")}${storage()}`;
 }
 function render() {
-  const requested = location.hash.slice(1),
+  const [requested, logArea] = location.hash.slice(1).split("/"),
     done = ready(data.profile);
   const area = done && Object.hasOwn(tabs, requested) ? requested : "perfil";
   $("nav").innerHTML = Object.entries(tabs)
@@ -336,8 +367,15 @@ function render() {
     )
     .join("");
   $("main").innerHTML =
-    area === "perfil" ? profile() : area === "diario" ? diary() : workout(area);
-  if (area === "diario") bindProgress();
+    area === "perfil"
+      ? profile()
+      : area === "diario"
+        ? (Object.hasOwn(groups, logArea) ? logForm(logArea) : "") + diary()
+        : workout(area);
+  if (area === "diario") {
+    bindProgress();
+    if ($("#log")) bindLog(logArea);
+  }
   if (area === "perfil") bindProfile();
   if ($("#restore")) bindStorage();
   if (groups[area]) bindWorkout(area);

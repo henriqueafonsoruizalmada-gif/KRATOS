@@ -333,3 +333,64 @@ select {
     font-size: 14px;
   }
 }
+#guides {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #181715;
+  border: 1px solid #554934;
+  color: #eee7d8;
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+}
+#guides strong {
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #383838;
+  color: #eee;
+}
+#guides[aria-checked="true"] strong {
+  background: #ecc781;
+  color: #1b1510;
+}
+#record {
+  list-style: none;
+  padding: 0;
+}
+.exercise {
+  padding: 16px 0;
+  border-bottom: 1px solid #34302c;
+}
+.dose {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.dose h3 {
+  margin: 0 0 4px;
+  font: 600 17px system-ui;
+}
+.dose span,
+.guide {
+  font-size: 14px;
+  color: #d6c8ae;
+}
+.swapToggle {
+  margin: 0 0 0 auto;
+  background: #201f1c;
+  color: #eac584;
+  min-width: 44px;
+  padding: 8px;
+  font-size: 19px;
+}
+.journal {
+  display: inline-block;
+  padding: 14px 0;
+}
+#log {
+  padding-bottom: 28px;
+  border-bottom: 1px solid #594630;
+}
