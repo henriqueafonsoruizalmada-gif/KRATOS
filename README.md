@@ -1,51 +1,38 @@
 # KRATOS • Forge Your Strength
 
-[**Abrir KRATOS no GitHub Pages**](https://henriqueafonsoruizalmada-gif.github.io/KRATOS/)
+[Abrir o aplicativo](https://henriqueafonsoruizalmada-gif.github.io/KRATOS/)
 
-PWA estática em português para adultos saudáveis. Primeira versão experimental. Não substitui avaliação médica nem prescrição de treinador. Não há testes máximos autoguiados.
+Preparação física esportiva para adultos saudáveis. Priorize controle, recuperação e segurança. Em situações de risco, procure distância, abrigo e ajuda. As aulas são demonstrações individuais sem contato. Para treinar com outras pessoas, procure um instrutor qualificado. As orientações não substituem avaliação médica ou prescrição profissional.
 
-## Executar e instalar
+## Primeira utilização
 
-Com Python 3, rode `python3 -m http.server 8056 --directory docs` e acesse http://localhost:8056/. Para iPhone use HTTPS. Abra no Safari, escolha Compartilhar → Adicionar à Tela de Início e inicie pelo ícone ainda com internet. Espere o primeiro carregamento antes de desligar a rede. O Safari e a versão instalada podem manter armazenamentos separados.
+No iPhone, abra no Safari e use Compartilhar → Adicionar à Tela de Início. Abra com internet e aguarde o carregamento inicial. Depois, o service worker mantém as rotinas e os vídeos em cache. Ao atualizar, feche as janelas do app e reabra com internet. O Safari e o aplicativo instalado podem manter bancos de dados separados.
 
-Configure o perfil, registre as condições do dia e prepare a sessão. Abra cada exercício para ler as instruções. Registre séries uniformes e carga externa total, ou por braço na remada. Para omitir um exercício, informe zero nos campos correspondentes. Em Avaliações, registre apenas testes previamente realizados em condições comparáveis. Medidas são autorrelatadas, sem integração com sensores. A preensão não mede a força máxima de corpo inteiro. A recuperação cardíaca compara a frequência final com a de um minuto depois.
+A navegação antiga foi substituída. Comece em Perfil, confira os valores sugeridos e preencha todos os campos. Usuários antigos precisam completar as novas perguntas. O diário mantém treinos e avaliações anteriores, sem os formulários antigos de avaliação. A meta escolhida determina a primeira rotina aberta.
 
-## Atualizar a publicação deste repositório
+- **Musculação** inclui hipertrofia, força e potência. Experiência, equipamento, sessões recentes e recuperação influenciam a proposta. Nunca teste o máximo sozinho nem treine com dor.
+- **Corrida** inclui base, corrida contínua e intervalos controlados. A opção de intervalos exige histórico de corrida confortável por 30 minutos e condições favoráveis. O plano inicial intercala dois trechos de dois minutos fortes, sem esforço máximo, com três minutos caminhando. Use aquecimento e volta à calma.
+- **Artes marciais** contém cinco vídeos esquemáticos de seis segundos, legendados e sem áudio, em Kickboxing, Jiu-Jitsu e Muay Thai. Use Ver aulas e vídeos ou prepare a sessão. Os diagramas são ilustrativos. Não ensinam contato, imobilizações ou combate real.
+- **Diário** lista sessões, histórico de avaliações, evolução por exercício e backup. Para exercícios com halter, o gráfico mostra kg. Nos demais, mostra séries × repetições ou tempo informado. Séries unilaterais são registradas por lado.
 
-O site usa a raiz da branch `gh-pages`. A branch `main` contém o código-fonte, testes, documentação e triagem semanal. Alterar apenas o catálogo científico não exige uma nova publicação. Para lançar uma versão, atualize o cache em docs/sw.js, teste e envie o commit revisado para main. Na raiz de uma cópia atualizada, execute em Bash:
+Antes de cada sessão, informe sintomas, sono e fadiga. As opções são alternativas, não uma lista para completar no mesmo dia. A agenda semanal e o intervalo conservador de 48 horas valem para todas as rotinas. A oitava semana é leve. Há reduções e pausas por sintomas, desempenho, sono e rotina. As faixas de água e alimentação são registros aproximados, não metas clínicas. Cargas externas partem do histórico ou da referência informada e são zeradas após 21 dias sem registro do exercício. Duas sessões recentes concluídas com folga podem aumentar repetições ou duração, sem aumento automático do peso.
 
-```bash
-set -e
-git fetch origin
-test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
-release=$(git commit-tree HEAD:docs -p origin/gh-pages -m "Publicar $(git rev-parse --short HEAD)")
-git push origin "$release:refs/heads/gh-pages"
-```
+## Trocas
 
-Acompanhe o build em Actions. A variável KRATOS_URL permite rodar o teste em uma instalação já publicada, incluindo o caminho e a barra final. O teste usa dados fictícios locais.
+Em cada exercício preparado, use **Trocar agora** ou escolha um intervalo de 1, 2, 4, 6 ou 8 semanas. Há também troca somente manual. As escolhas são salvas por posição da rotina e conjunto de alternativas, independentemente dos demais exercícios. O prazo padrão parte do salvamento do perfil ou da última mudança desse padrão. Alterar o prazo individual ou trocar manualmente reinicia somente o prazo daquela posição. A próxima alternativa é calculada quando a sessão é preparada, sem agendamento externo. Modificações de equipamento ou elegibilidade podem mudar as alternativas. Restrições de segurança sempre prevalecem.
 
-## Publicação em repositório novo
+## Evidências e limites
 
-Requer Git, GitHub CLI autenticada com permissão para criar repositórios, gravar workflows e administrar Pages. Configure `gh auth setup-git`. Na pasta extraída execute `bash publish.sh`. O script limita a conta, cria KRATOS público ou aceita o repositório público KRATOS vazio. Interrompe se houver uma main diferente e permite retomar a configuração do Pages se a main já corresponder ao commit local. Nunca força push. Não coloque backups pessoais nesta pasta. Se KRATOS já tiver sido criado vazio, confirme proprietário e ausência de commits antes de enviar a branch main manualmente e selecione Settings → Pages → Deploy from a branch → main → /docs. Verifique o build e o endereço em Pages.
+- [ACSM, 2026](https://pubmed.ncbi.nlm.nih.gov/41843416/) e [texto completo](https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/) são a mesma publicação sobre força, hipertrofia e desempenho.
+- [Revisão sistemática, 2023](https://pubmed.ncbi.nlm.nih.gov/36834211/) sobre treinamento resistido em esportes olímpicos de combate.
+- [OMS](https://www.who.int/news-room/fact-sheets/detail/physical-activity) sobre atividade física.
 
-## Componentes e persistência
+As doses, prazos de troca e critérios de triagem são escolhas do aplicativo, sem validação clínica. O app não estima potência de impacto. O fluxo science.yml consulta o Europe PMC às segundas às 07h17 UTC e registra candidatos em studies.json. A classificação é preliminar, por desenho de estudo. Exigir avaliação humana de relevância, qualidade, segurança e aprovação antes de alterar o protocolo. Nenhuma alteração automática de prescrição. Sem IA paga.
 
-- docs/app.js controla rotas por hash, formulários, histórico e gráficos. O volume exclui o peso corporal. Os gráficos de frequência incluem semanas vazias. O alerta de estagnação sinaliza três valores consecutivos iguais e não diagnostica platô.
-- docs/engine.js calcula semanas corridas de sete dias desde a configuração, inclusive períodos sem treino. Semanas 1–2 de adaptação, 3–4 de força, 5–6 de potência, 7 de consolidação e 8 de recuperação. Disponibilidade limitada a três sessões, com ao menos 48 horas entre registros. Sono ruim e fadiga alta exigem descanso. Dor ou limitação bloqueia o treino. Fadiga moderada, sono regular, queda relatada ou grande carga esportiva reduzem a sessão.
-- Duas sessões anteriores com folga, mesma carga e metas completas permitem até 2,5% de aumento nas fases de força e consolidação, ou uma repetição adicional sem carga. Arredonde para baixo conforme o equipamento. Novo ciclo mantém a base e retira movimentos com halteres incompletos nas duas últimas exposições do ciclo anterior. Cargas antigas sem uso por 21 dias são zeradas. Peso contextualiza a carga relativa e altura orienta a distância da parede. Não se infere força pela antropometria. As regras são escolhas conservadoras de projeto, sem validação clínica.
-- docs/library.js contém 13 exercícios. docs/illustrations.js desenha duas ou três posições numeradas por exercício. Cada ficha aparece no treino e na biblioteca, inclusive offline. Para adicionar exercícios, mantenha os índices antigos e acrescente a ficha, as doses e a sequência no mesmo índice. O teste em engine.test.js exige uma sequência para toda a biblioteca.
-- As sessões regulares incluem soco reto e chute frontal baixo no ar, sem carga externa, com repetições por lado. Nas semanas 5 e 6, as sessões elegíveis combinam flexão rápida na parede e salto baixo supervisionado. As sessões reduzidas preservam somente aquecimento, mobilidade, equilíbrio e recuperação. As sequências são ilustrativas. Não estimam potência ou força de impacto. As revisões contextualizam o treinamento, sem fundamentar individualmente todas as doses ou técnicas. A biblioteca não cobre periodização competitiva avançada.
-- localStorage usa a chave kratos.1 na origem. Não há servidor de dados, sincronização ou criptografia. Em Configurações, use Restaurar backup JSON para transferir os dados entre instalações. A restauração valida o arquivo e solicita confirmação antes de substituir os dados. Outros scripts da mesma origem podem ler os dados. Limpeza do navegador ou remoção pelo sistema pode apagar registros. Exporte JSON periodicamente para local privado. Mantenha a chave em atualizações e migre o esquema antes de alterações incompatíveis.
-- docs/sw.js armazena os arquivos locais. Incremente a versão do cache em cada release e atualize a lista de arquivos. Feche todas as janelas e reabra para ativar uma atualização. Links externos exigem conexão.
+## Dados, testes e publicação
 
-## Evidências e governança
+localStorage usa a chave kratos.1 na origem. Os dados ficam sem criptografia e sem sincronização. Scripts da mesma origem podem acessá-los. Limpar os dados do navegador pode apagar os registros. Em Perfil ou Diário, exporte o JSON para local privado. Restaurar substitui os dados após confirmação.
 
-studies.json contém DOI, PMID, PMCID e data quando presentes. PMID 41843416 e PMC12965823 representam a mesma publicação. A segunda revisão tem PMID 36834211. Consulte os links na aba Ciência.
+Use Node 24 e Python 3. Execute `node engine.test.js`, `python3 test_science.py` e `python3 -m http.server 8057 --directory docs`. Em outro terminal, rode `python3 test.py` com Playwright e Chromium em /usr/bin/chromium. Para testar produção, defina KRATOS_URL incluindo a barra final. Para gerar novamente os vídeos, use Node com sharp instalado e FFmpeg com libx264 e execute `node videos.mjs`.
 
-.github/workflows/science.yml executa science.py às segundas, 07h17 UTC, e sob demanda. Consulta Europe PMC, incluindo registros PubMed, com janela móvel de 21 dias de indexação. A busca é seletiva e pode perder estudos. Sem API de IA, chaves ou serviços pagos. Requer Actions com escrita de conteúdo na main. Branch protegida pode impedir o commit. O Git mantém o histórico. A lista de candidatos fica no repositório, fora do aplicativo.
-
-Classes A/B/C são triagem por termos de desenho, sem avaliação automática de qualidade metodológica. A comparação associa o tema a uma regra anterior e propõe revisão ou manutenção. Não interpreta resultados ou estima efeito. Antes de aprovar, um profissional deve verificar texto integral, população, comparador, dose, certeza, risco de viés, relevância esportiva, efeitos adversos e consistência com outras sínteses. Documentar decisão, justificativa e referências em PR. Exigir revisão e aprovação antes de alterar o motor e atualizar a descrição de protocolos em science.py. A automação só grava studies.json. Proteção de branch e aprovação obrigatória dependem do administrador do GitHub.
-
-## Testes
-
-Execute `node engine.test.js` com Node 24 e `python3 test_science.py`. Para o fluxo móvel, com o servidor local ativo, instale Playwright para Python e Chromium em /usr/bin/chromium e rode `python3 test.py`. O teste usa contexto descartável. Antes de uso real valide instalação, atualização e modo avião no iOS.
+A branch main armazena o código. A raiz de gh-pages recebe a árvore de docs. Em atualizações, incremente a versão do cache de sw.js e mantenha os índices de exercícios para compatibilidade. Após testes, com a main revisada e sincronizada, execute `git fetch origin` e `git push origin "$(git commit-tree HEAD:docs -p origin/gh-pages -m 'Publicar KRATOS')":refs/heads/gh-pages`. Verifique o resultado em Actions e teste no endereço público.

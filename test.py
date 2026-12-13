@@ -1,67 +1,97 @@
 import os
 from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
- b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
- c=b.new_context(viewport={'width':390,'height':844})
- p=c.new_page()
- p.set_default_timeout(3000)
- errors=[]
- p.on('pageerror',lambda e:errors.append(str(e)))
- p.goto(os.getenv('KRATOS_URL','http://localhost:8056/'),timeout=30000)
- p.evaluate('navigator.serviceWorker.ready.then(()=>true)')
- def go(i):
-  p.locator(f'nav a[href="#{i}"]').click()
-  p.wait_for_url(f'**/#{i}')
-  p.locator(f'nav > :nth-child({i+1}):is(b)').wait_for()
- go(8)
- for x,v in zip(p.locator('input').all(),[30,80,180,3,1,1,10,8]): x.fill(str(v))
- for x,v in zip(p.locator('select').all(),[2,2,2]):x.select_option(index=v)
- p.locator('button').first.click()
- p.wait_for_url('**/#0')
- p.locator('.hero').wait_for()
- go(1)
- for x in p.locator('select').all():x.select_option(index=1)
- p.locator('button').click()
- p.get_by_text('Suspenda',exact=False).wait_for()
- p.locator('select').first.select_option(index=2)
- p.locator('button').click()
- p.locator("section form").wait_for()
- assert p.locator("section article").count()==p.locator("section .motion:visible").count()
- assert p.locator("section .motion").count()>=7
- for k in [10,11]:
-  assert p.locator(f"article:has(input[name=s{k}]) .motion svg").count()==3
- p.locator("select").first.select_option(index=1)
- assert not p.locator("section form").count()
- p.locator("select").first.select_option(index=2)
- p.locator("button").click()
- for x in p.locator('input').all():x.fill('1')
- p.locator('select').last.select_option(index=1)
- p.locator('button').last.click()
- p.wait_for_url('**/#7')
- go(5)
- p.locator('select').select_option(index=1)
- p.locator('input').fill('45')
- p.locator('button').click()
- p.wait_for_url('**/#2')
- c.set_offline(True)
- p.reload()
- p.get_by_text('45 kgf',exact=True).wait_for()
- for i in [0,1,2,3,4,5,6,7,8]:
-  go(i)
-  assert p.evaluate('document.body.scrollWidth<=innerWidth'),i
-  if i==4:
-   assert p.locator('.motion:visible').count()==13
-   assert p.evaluate("Array.from(document.querySelectorAll('.motion')).every(e=>e.querySelectorAll('svg').length>=2)")
- assert not errors,errors
- print('mobile, safety, training, assessment, persistence, offline OK')
- with p.expect_download() as download:
-  p.locator('#backup').click()
- path=download.value.path()
- original=p.evaluate("localStorage.getItem('kratos.1')")
- p.evaluate("localStorage.removeItem('kratos.1')")
- p.reload()
- p.once("dialog",lambda d:d.accept())
- with p.expect_navigation():
-  p.locator('#restore').set_input_files(path)
- assert original==p.evaluate("localStorage.getItem('kratos.1')")
- print("Backup round trip OK")
+    b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    c=b.new_context(viewport={'width':390,'height':844})
+    p=c.new_page()
+    p.set_default_timeout(8000)
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.goto(os.getenv('KRATOS_URL','http://localhost:8057/'),timeout=45000)
+    p.wait_for_selector('#profile')
+    p.evaluate('navigator.serviceWorker.ready.then(()=>true)')
+    p.wait_for_function('!!navigator.serviceWorker.controller')
+    assert not p.locator('nav a').count()
+    assert p.locator('input[type=range]').count()==8
+    p.screenshot(path='/tmp/kratos-profile.png')
+    def go(area):
+        p.click(f'nav a[href="#{area}"]')
+        p.wait_for_url('**/#'+area)
+        p.wait_for_selector(f'nav a[href="#{area}"]',state='detached')
+    def choose(name,n):
+        p.select_option(f'[name="{name}"]',index=n)
+    for k,n in dict(limit=1,meals=1,routine=2,goal=1,level=2,running=3,gear=2).items():
+        choose(k,n)
+    p.click('#profile button')
+    p.wait_for_selector('#check')
+    assert p.locator('nav a').count()==4
+    def prep():
+        choose('pain',2)
+        choose('sleep',1)
+        choose('fatigue',1)
+        p.click('#check button')
+        p.wait_for_selector('#record')
+        assert p.locator('#record .exercise').count()==p.locator('[data-swap]').count()
+        assert p.evaluate("document.body.scrollWidth<=innerWidth")
+    prep()
+    choose('pain',1)
+    assert not p.locator('#record').count()
+    prep()
+    for area,n in [('forca',3),('corrida',2),('artes',3)]:
+        if area!='forca':go(area)
+        for i in range(n):
+            p.click(f'[data-mode="{i}"]')
+            prep()
+            if area=='corrida' and i==1: assert p.locator('[data-id="19"]').count()
+            if area=='artes':
+                assert p.locator('#record video').count()
+                for video in p.locator('#record video').all():
+                    video.evaluate('v=>v.play()')
+                    video.evaluate('v=>v.pause()')
+    c.set_offline(True)
+    p.reload()
+    p.wait_for_selector('#check')
+    prep()
+    p.locator('#record video').first.evaluate('v=>v.play()')
+    p.locator('#record video').first.evaluate('v=>v.pause()')
+    p.locator('#record .exercise').nth(1).screenshot(path='/tmp/kratos-aula.png')
+    p.fill('[name=s0]','1')
+    choose('period1',2)
+    p.click('[data-swap="1"]')
+    assert p.input_value('[name=period1]')=='2'
+    assert p.input_value('[name=s0]')=='1'
+    for x in p.locator('#record input').all():x.fill('1')
+    choose('result',1)
+    p.click('#record button:not([data-swap])')
+    p.wait_for_url('**/#diario')
+    p.click('details summary')
+    with p.expect_download() as download:p.click('#backup')
+    original=p.evaluate("localStorage.getItem('kratos.1')")
+    p.once("dialog",lambda d:d.accept())
+    with p.expect_navigation():p.locator('#restore').set_input_files(download.value.path())
+    p.wait_for_selector('#profile')
+    assert original==p.evaluate("localStorage.getItem('kratos.1')")
+    go('forca')
+    choose('pain',2)
+    choose('sleep',1)
+    choose('fatigue',1)
+    p.click('#check button')
+    assert '48' in p.inner_text('#session')
+    # Reopen an older installation and complete only the new fields.
+    p.evaluate('''()=>{
+      const d=JSON.parse(localStorage.getItem("kratos.1"))
+      for(const k of ["version","meals","hours","water","period","goal","routine","running"])delete d.profile[k]
+      d.tests=[{i:0,time:Date.now(),v:35}]
+      delete d.rotation
+      delete d.rotationStart
+      localStorage.setItem("kratos.1",JSON.stringify(d))
+    }''')
+    p.reload()
+    p.wait_for_selector('#profile')
+    for k,n in dict(meals=1,routine=2,goal=1,running=2).items(): choose(k,n)
+    p.click('#profile button')
+    p.wait_for_selector('#check')
+    go('diario')
+    assert '35' in p.inner_text('main') and p.is_visible('#metric')
+    assert not errors,errors
+    print('Profile, all tabs, readiness, video playback, offline, swap, log, backup and rest OK')

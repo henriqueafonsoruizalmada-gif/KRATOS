@@ -32,6 +32,33 @@ export function parseBackup(text, now = Date.now()) {
     check(["Peso corporal", "Halteres"].includes(p.gear));
     check(["Sim", "Não"].includes(p.limit));
   } else check(!Object.keys(p).length && !d.logs.length);
+  if (p.version === 2) {
+    check(time(d.start));
+    check(
+      number(+p.hours, 0, 14) &&
+        number(+p.water, 0, 10) &&
+        periods.includes(+p.period),
+    );
+    for (const [key, values] of Object.entries(options))
+      check(values.includes(p[key]));
+  }
+  if (d.rotationStart !== undefined) check(time(d.rotationStart));
+  if (d.rotation !== undefined) {
+    check(
+      d.rotation &&
+        typeof d.rotation === "object" &&
+        !Array.isArray(d.rotation),
+    );
+    for (const [key, v] of Object.entries(d.rotation)) {
+      check(
+        /^(light|forca|artes|corrida)-[0-9_-]+$/.test(key) &&
+          time(v.from) &&
+          periods.includes(v.period) &&
+          Number.isInteger(v.index) &&
+          number(v.index, 0, 2),
+      );
+    }
+  }
   for (const t of d.tests)
     check(
       time(t.time) &&
@@ -60,7 +87,7 @@ export function parseBackup(text, now = Date.now()) {
       check(
         Number.isInteger(r.id) &&
           number(r.id, 0, exercises.length - 1) &&
-          number(r.kg, 0, [1, 8].includes(r.id) ? 150 : 0),
+          number(r.kg, 0, [1, 8, 24].includes(r.id) ? 150 : 0),
       );
       check(
         Number.isInteger(r.sets) &&
@@ -73,3 +100,13 @@ export function parseBackup(text, now = Date.now()) {
   }
   return d;
 }
+export const options = {
+  level: ["Base", "Intermediária", "Avançada"],
+  gear: ["Peso corporal", "Halteres"],
+  limit: ["Não", "Sim"],
+  running: ["Iniciante", "Até 30 min", "30 min ou mais"],
+  routine: ["Sedentária", "Ativa", "Intensa"],
+  meals: ["Regular", "Irregular", "Insuficiente"],
+  goal: ["Hipertrofia", "Força", "Potência", "Corrida", "Artes marciais"],
+};
+export const periods = [0, 1, 2, 4, 6, 8];

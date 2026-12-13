@@ -7,9 +7,9 @@ import urllib.request
 
 ledger = pathlib.Path('studies.json')
 policy = {
-    'potência': 'Semanas 5 e 6, saltos baixos supervisionados somente para experientes elegíveis',
+    'potência': 'Após adaptação, volume baixo e saltos apenas sob supervisão para adultos elegíveis',
     'força': 'Duas ou três séries submáximas e descanso mínimo de 48 horas entre sessões',
-    'resistência': 'Caminhada leve por cinco minutos, reduzir volume com esporte concomitante'
+    'resistência': 'Base leve e intervalos submáximos apenas para corredores elegíveis, reduzir carga com fadiga'
 }
 
 def keys(r):
