@@ -157,7 +157,7 @@ const descriptions = {
   forca: [
     "Aumentar a massa muscular com séries de volume moderado e execução controlada.",
     "Desenvolver força para mover cargas com controle, sem testar o máximo.",
-    "Desenvolver a capacidade de produzir força rapidamente, preservando a coordenação.",
+    "Desenvolver potência de empurrar com o peitoral e o tríceps, coordenando o trabalho de pernas e tronco. O treino não mede o impacto do soco.",
   ],
   corrida: [
     "Melhorar a resistência aeróbica para correr por mais tempo em ritmo confortável.",
@@ -220,8 +220,10 @@ function workout(area) {
     : area === "corrida" && m === 1 && !a.runner
       ? "Base leve antes dos intervalos. Progrida quando correr 30 minutos confortavelmente e estiver recuperado."
       : area === "forca" && m === 2 && !a.power
-        ? "Fase de base · priorize controle antes de acelerar."
-        : "";
+        ? "Base de peitoral · pratique a flexão na parede com controle antes de acelerar."
+        : area === "forca" && m === 2 && a.power
+          ? "Peitoral · use resistência leve. Mantenha o controle e pare ao primeiro sinal de dor, assimetria ou perda de velocidade. Esta sessão substitui um treino do dia."
+          : "";
   return `<section class=hero><small>Ciclo ${s.cycle} · semana ${s.w + 1}/8</small><h1>${tabs[area]}</h1><p>${phases[s.w]} · ${s.count}/${s.days} sessões na semana</p></section>
  <div class=switch>${groups[area].map((name, i) => `<button data-mode="${i}" aria-pressed="${m === i}">${name}</button>`).join("")}</div>
  <p class=objective>${descriptions[area][m]}</p>

@@ -1,4 +1,4 @@
-const version = "kratos-v6";
+const version = "kratos-v7";
 const assets = [
   "./",
   "index.html",
