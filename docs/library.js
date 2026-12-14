@@ -265,10 +265,10 @@ export const unit = (id) =>
       ? "s/lado"
       : id === 9
         ? "s"
-        : [6, 8, 10, 11, 13, 16, 17, 24].includes(id)
+        : [6, 8, 10, 11, 13, 16, 17, 24, 45, 46, 67, 68].includes(id)
           ? "rep/lado"
           : "rep";
-export const loaded = (id) => [1, 8, 24].includes(id);
+export const loaded = (id) => id >= 27 || [1, 8, 24].includes(id);
 exercises.push(
   [
     "Agachamento com subida ágil",
@@ -293,3 +293,20 @@ exercises.push(
 );
 baseSets.push(2, 2);
 baseReps.push(4, 3);
+import { pairs } from "./gym.js";
+pairs.forEach(([a, b, muscle, cue], i) => {
+  for (const name of [a, b]) {
+    exercises.push([
+      name,
+      "Musculação",
+      muscle,
+      cue,
+      "Ajuste os apoios antes da série. Pare se sentir dor ou perder o controle.",
+      name === a ? b : a,
+      "Retorno controlado em 2–3 s. Respire sem prender o ar.",
+      [0, 1, 2, 7, 8, 9, 13, 14, 17].includes(i) ? 150 : 90,
+    ]);
+    baseSets.push(3);
+    baseReps.push(10);
+  }
+});

@@ -29,7 +29,7 @@ export function parseBackup(text, now = Date.now()) {
       );
     }
     check(["Base", "Intermediária", "Avançada"].includes(p.level));
-    check(["Peso corporal", "Halteres"].includes(p.gear));
+    check(["Peso corporal", "Halteres", "Academia"].includes(p.gear));
     check(["Sim", "Não"].includes(p.limit));
   } else check(!Object.keys(p).length && !d.logs.length);
   if (p.version === 2) {
@@ -66,32 +66,45 @@ export function parseBackup(text, now = Date.now()) {
         number(t.i, 0, 5) &&
         number(t.v, 0.01, 5000),
     );
+  if (d.gymStart !== undefined) check(time(d.gymStart));
   let last = 0;
   for (const l of d.logs) {
+    if (l.gym !== undefined)
+      check(Number.isInteger(l.gym) && number(l.gym, 0, 3));
     check(time(l.time) && l.time >= last && l.time >= d.start);
     last = l.time;
     check(
       l.week === Math.floor((l.time - d.start) / 604800000) &&
         l.cycle === Math.floor(l.week / 8) + 1,
     );
+    const presence =
+      Number.isInteger(l.gym) &&
+      l.result === "Sem dados de desempenho" &&
+      l.rows?.length === 0;
     check(
-      ["Com folga", "Estável", "Queda"].includes(l.result) &&
+      (presence || ["Com folga", "Estável", "Queda"].includes(l.result)) &&
         ["Bom", "Regular"].includes(l.sleep) &&
         ["Baixa", "Moderada"].includes(l.fatigue) &&
         l.pain === "Não",
     );
     check(
-      Array.isArray(l.rows) && l.rows.length && typeof l.reduced === "boolean",
+      Array.isArray(l.rows) &&
+        (presence || l.rows.length) &&
+        typeof l.reduced === "boolean",
     );
     for (const r of l.rows) {
       check(
         Number.isInteger(r.id) &&
           number(r.id, 0, exercises.length - 1) &&
-          number(r.kg, 0, [1, 8, 24].includes(r.id) ? 150 : 0),
+          number(
+            r.kg,
+            0,
+            r.id >= 27 ? 1000 : [1, 8, 24].includes(r.id) ? 150 : 0,
+          ),
       );
       check(
         Number.isInteger(r.sets) &&
-          number(r.sets, 1, 3) &&
+          number(r.sets, 1, r.id >= 27 ? 4 : 3) &&
           Number.isInteger(r.reps) &&
           number(r.reps, 1, 500) &&
           typeof r.done === "boolean",
@@ -100,17 +113,21 @@ export function parseBackup(text, now = Date.now()) {
   }
   if (d.daily !== undefined) {
     const q = d.daily;
-    check(q && typeof q.day === "string" && Number.isFinite(Date.parse(q.day)) &&
-      ["Sim", "Não"].includes(q.pain) &&
-      ["Bom", "Regular", "Ruim"].includes(q.sleep) &&
-      ["Baixa", "Moderada", "Alta"].includes(q.fatigue));
+    check(
+      q &&
+        typeof q.day === "string" &&
+        Number.isFinite(Date.parse(q.day)) &&
+        ["Sim", "Não"].includes(q.pain) &&
+        ["Bom", "Regular", "Ruim"].includes(q.sleep) &&
+        ["Baixa", "Moderada", "Alta"].includes(q.fatigue),
+    );
   }
   check(d.showGuides === undefined || typeof d.showGuides === "boolean");
   return d;
 }
 export const options = {
   level: ["Base", "Intermediária", "Avançada"],
-  gear: ["Peso corporal", "Halteres"],
+  gear: ["Peso corporal", "Halteres", "Academia"],
   limit: ["Não", "Sim"],
   running: ["Iniciante", "Até 30 min", "30 min ou mais"],
   routine: ["Sedentária", "Ativa", "Intensa"],

@@ -1,3 +1,4 @@
+import { gymPlan, titles, gymDay } from "./gym.js";
 import { exercises as ex, artId, unit, loaded } from "./library.js";
 import { sequence } from "./illustrations.js";
 import { plan, phases, status, ready, groups } from "./engine.js";
@@ -67,7 +68,7 @@ function profile() {
  <article><small>02 / Recuperação</small>${slider("hours", "Sono habitual", 0, 14, 0.5, 8, "h")}${slider("water", "Água por dia", 0, 10, 0.1, 2, "L")}${field("meals", "Alimentação atual")}${field("routine", "Exigência física da rotina")}<p>Registre o que consome. A barra de água não indica uma meta.</p></article>
  <article><small>03 / Objetivo</small>${field("goal", "Prioridade")}${field("level", "Experiência em musculação")}${field("running", "Corrida contínua confortável")}${field("gear", "Equipamento")}${slider("days", "Dias disponíveis", 1, 7, 1, 3, "/ semana")}${slider("run", "Corridas fora do app", 0, 21, 1, 0, "/ semana")}${slider("other", "Outras sessões esportivas", 0, 21, 1, 0, "/ semana")}
  <div class=grid>${num(1, "Goblet habitual (kg)", 150, p[1] ?? 0, 0.1)}${num(8, "Remada por lado (kg)", 150, p[8] ?? 0, 0.1)}</div><p>Use zero sem carga conhecida.</p>
- <label>Troca padrão dos exercícios${periodSelect("period", p.period ?? 4)}</label><p>As escolhas individuais prevalecem. Você pode manter um exercício enquanto houver progresso.</p></article>
+ <label>Troca padrão dos exercícios${periodSelect("period", p.period ?? 8)}</label><p>Academia inclui máquinas, polias, barras e halteres. Em Hipertrofia e Força, escolha 8 semanas para revisar A–D a cada ciclo. As escolhas individuais prevalecem. Você pode manter um exercício enquanto houver progresso.</p></article>
  ${readiness()}${caution}<button>Salvar e abrir rotina →</button></form>${sources}${storage()}`;
 }
 function storage() {
@@ -90,6 +91,11 @@ function bindProfile() {
     delete p.fatigue;
     p.version = 2;
     if (data.profile.period !== p.period) data.rotationStart = Date.now();
+    if (
+      p.gear === "Academia" &&
+      (!data.gymStart || data.profile.period !== p.period)
+    )
+      data.gymStart = Date.now();
     data.profile = p;
     data.start ??= Date.now();
     modes.forca = Math.max(0, groups.forca.indexOf(p.goal));
@@ -187,11 +193,23 @@ function guide(id) {
 }
 function card(item, n) {
   const { id, choices, index, sets, reps, period, next, kg } = item;
-  return `<li class=exercise data-id="${id}"><div class=dose><small>${String(n + 1).padStart(2, "0")}</small><div><h3>${ex[id][0]}</h3><span>${sets} × ${reps} ${unit(id)}${kg ? " · até " + kg + " kg" : ""}${sets > 1 ? " · pausa " + ex[id][7] + " s" : ""}</span></div>
+  return `<li class=exercise data-id="${id}"><div class=dose><small>${String(n + 1).padStart(2, "0")}</small><div><h3>${ex[id][0]}</h3><span>${sets} × ${reps}${item.max ? "–" + item.max : ""} ${unit(id)}${kg ? " · referência " + kg + " kg" : ""}${sets > 1 ? " · pausa " + ex[id][7] + " s" : ""}</span>${item.max && item.easy ? "<p>Topo da faixa em duas sessões com folga. Se a técnica estiver firme, experimente o menor incremento disponível e volte ao início da faixa.</p>" : ""}</div>
  <button type=button class=swapToggle aria-label="Trocar ${ex[id][0]}" aria-expanded=false aria-controls="swap${n}">⇄</button></div>
  <div id="swap${n}" hidden><div class=swap><label>Trocar a cada ${periodSelect("period" + n, period)}</label><button type=button data-swap="${n}">Trocar agora</button></div>
- <p class=hint>${next ? "Próxima troca em " + date(next) : "Troca manual"} · ${ex[choices[(index + 1) % choices.length]][0]}</p></div>
+ <p class=hint>${next ? "Revisão em " + date(next) : "Troca manual"} · ${ex[choices[(index + 1) % choices.length]][0]}</p></div>
  ${illustrated() ? guide(id) : ""}</li>`;
+}
+function gymOverview(s, m, a) {
+  const next = gymDay(data);
+  return `<article><small>ACADEMIA · SEQUÊNCIA A–D</small><h2>${a.light ? "Após recuperação" : "Próxima ficha"} · ${"ABCD"[next]}</h2><p>${titles[next]}</p>
+ <p>Conclua a ficha ou registre as cargas para avançar. Com três idas, continue a sequência na semana seguinte. A quinta sessão é leve.</p>
+ <details><summary>Consultar as quatro fichas</summary>${titles
+   .map((title, i) => {
+     const preview = gymPlan(data, s, Date.now(), m, i);
+     return `<h3>${"ABCD"[i]} · ${title}</h3><ol>${preview.items.map((x) => `<li>${ex[x.id][0]} · ${x.sets} × ${x.reps}–${x.max}</li>`).join("")}</ol>`;
+   })
+   .join("")}</details>
+ <p>Aqueça com séries leves. Use carga que permita mais 2–3 repetições com boa técnica. Registre kg por halter, total da barra ou valor indicado no mesmo aparelho. Não compare máquinas diferentes.</p></article>`;
 }
 function workout(area) {
   const m = modes[area],
@@ -207,6 +225,7 @@ function workout(area) {
   return `<section class=hero><small>Ciclo ${s.cycle} · semana ${s.w + 1}/8</small><h1>${tabs[area]}</h1><p>${phases[s.w]} · ${s.count}/${s.days} sessões na semana</p></section>
  <div class=switch>${groups[area].map((name, i) => `<button data-mode="${i}" aria-pressed="${m === i}">${name}</button>`).join("")}</div>
  <p class=objective>${descriptions[area][m]}</p>
+ ${area === "forca" && m !== 2 && data.profile.gear === "Academia" ? gymOverview(s, m, a) : ""}
  <button type=button id=guides role=switch aria-checked="${illustrated()}"><span>Ilustrações e explicações</span><strong>${illustrated() ? "Ativado" : "Desativado"}</strong></button>
  <section id=session>${
    a.block
@@ -215,6 +234,7 @@ function workout(area) {
  ${advice ? `<aside>${advice}</aside>` : ""}
  ${a.items.some((x) => x.id === 3) ? "<aside>Saltos somente com supervisão e domínio da aterrissagem.</aside>" : ""}
  <ol id=record>${a.items.map(card).join("")}</ol>
+ ${a.gym !== undefined ? "<button type=button id=finish>Concluir sem registrar cargas</button>" : ""}
  <a class=journal href="#diario/${area}">Registrar no Diário →</a>`
  }</section>
  ${illustrated() && area === "artes" ? `<details id=study><summary>Aulas e vídeos · ${groups.artes[m]}</summary>${[[10, 13], [14], [16, 11]][m].map((id) => `<article><h3>${ex[id][0]}</h3>${guide(id)}</article>`).join("")}</details>` : ""}
@@ -238,6 +258,30 @@ function bindWorkout(area) {
       $("#guides").focus({ preventScroll: true });
     }
   };
+  const finish = $("#finish");
+  if (finish)
+    finish.onclick = () => {
+      const a = currentPlan(area);
+      if (
+        a.gym === undefined ||
+        !confirm(
+          "Salvar somente a presença e avançar a ficha? As séries e cargas não serão estimadas.",
+        )
+      )
+        return;
+      data.logs.push({
+        ...data.daily,
+        time: Date.now(),
+        week: a.week,
+        cycle: a.cycle,
+        gym: a.gym,
+        track: a.track,
+        reduced: false,
+        result: "Sem dados de desempenho",
+        rows: [],
+      });
+      if (save()) render();
+    };
   const list = $("#record");
   if (!list) return;
   function change(n, swap) {
@@ -273,7 +317,7 @@ function bindWorkout(area) {
 function logForm(area) {
   const a = currentPlan(area);
   if (a.block) return `<aside>${a.block}</aside>`;
-  return `<form id=log><h2>${a.track}</h2><p>Registre apenas o realizado. Use zero para pular um exercício.</p>${a.items.map(({ id, sets }, n) => `<article><h3>${ex[id][0]}</h3><div class=grid>${num("s" + n, "Séries feitas", sets)}${num("r" + n, unit(id), 500)}${loaded(id) ? num("k" + n, "kg", 150, "", 0.1) : ""}</div></article>`).join("")}
+  return `<form id=log><h2>${a.track}</h2><p>Registre apenas o realizado. Use zero para pular um exercício.</p>${a.items.map(({ id, sets }, n) => `<article><h3>${ex[id][0]}</h3><div class=grid>${num("s" + n, "Séries feitas", sets)}${num("r" + n, unit(id), 500)}${loaded(id) ? num("k" + n, "kg", id >= 27 ? 1000 : 150, "", 0.1) : ""}</div></article>`).join("")}
  ${choose("result", "Desempenho em relação ao habitual", ["Com folga", "Estável", "Queda"])}<button>Salvar sessão</button></form>`;
 }
 function bindLog(area) {
@@ -308,6 +352,7 @@ function bindLog(area) {
       week: a.week,
       cycle: a.cycle,
       reduced: a.light,
+      gym: a.gym,
       track: a.track,
       result: v.result,
       rows,
