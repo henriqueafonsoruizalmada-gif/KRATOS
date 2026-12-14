@@ -134,3 +134,14 @@ with sync_playwright() as pw:
     p.click('#finish')
     p.wait_for_selector('#finish',state='detached')
     assert 'Próxima ficha · B' in p.inner_text('main')
+    p.evaluate("""()=>{const d=JSON.parse(localStorage.getItem('kratos.1'));d.logs=[];d.start=Date.now()-15*86400000;d.rotationStart=d.start;d.profile.period="8";localStorage.setItem('kratos.1',JSON.stringify(d))}""")
+    p.reload()
+    p.click('[data-mode="2"]')
+    p.wait_for_selector('[data-id="71"] svg')
+    prep()
+    for a,bid in [(71,72),(72,12)]:
+        p.click(f'[data-id="{a}"] .swapToggle')
+        p.click(f'[data-id="{a}"] [data-swap]')
+        p.wait_for_selector(f'[data-id="{bid}"] svg')
+    assert not errors,errors
+    print('Chest power mobile swaps OK')

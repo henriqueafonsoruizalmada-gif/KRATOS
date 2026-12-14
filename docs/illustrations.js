@@ -294,7 +294,12 @@ export function frame(id, phase) {
 }
 import { pairs } from "./gym.js";
 function gymFigure(id) {
-  const move = pairs[Math.floor((id - 27) / 2)][4];
+  const move =
+    id === 71
+      ? "chest"
+      : id === 72
+        ? "bench"
+        : pairs[Math.floor((id - 27) / 2)][4];
   const render = (k) => {
     const seated = [44, 53, 44, 91, 76, 94, 76, 129, 80, 94, 80, 129];
     const flat = [31, 94, 68, 94, 94, 99, 94, 134, 99, 99, 99, 134];
@@ -321,6 +326,7 @@ function gymFigure(id) {
         [39, 65, ...flat.slice(2)],
         k ? [43, 43, 47, 23] : [55, 76, 55, 54],
       ),
+      chest: side(seated, k ? [65, 55, 86, 55] : [29, 69, 48, 55]),
       bench: side(flat, k ? [32, 72, 33, 50] : [49, 103, 49, 82]),
       skull: side(flat, k ? [32, 72, 33, 50] : [23, 74, 5, 84]),
       press: wide(
@@ -392,6 +398,7 @@ function gymFigure(id) {
     const points = posesByMove[move],
       wrist = points.slice(-2);
     const gear = {
+      chest: "M29 32V103H70M53 105V140M101 138V22L86 22",
       bench: "M8 106H86",
       incline: "M16 56L64 106H88",
       skull: "M8 106H86",

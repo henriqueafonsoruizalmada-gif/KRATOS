@@ -178,3 +178,24 @@ assert.equal(gymAt(56).items[0].id, 28);
 assert.equal(gymAt(56).items[0].kg, 0);
 assert.equal(gymAt(56).gym, 0);
 console.log("Gym A–D, recovery, rotation and heavy-load backup OK");
+const chest = (w, p = {}, s = {}, d = {}) =>
+  get("forca", 2, w, { gear: "Academia", period: "8", ...p }, s, d);
+assert.equal(chest(0).items[2].id, 2);
+assert.equal(chest(2, { level: "Base" }).items[2].id, 2);
+assert.equal(chest(2, {}, { fatigue: "Moderada" }).light, true);
+assert.ok(chest(2, {}, { pain: "Sim" }).block);
+assert.equal(chest(7).light, true);
+const pec = chest(2).items[2];
+assert.deepEqual([pec.id, pec.sets, pec.reps, pec.kg], [71, 2, 4, 0]);
+assert.equal(chest(2, { gear: "Halteres" }).items[2].id, 72);
+assert.equal(chest(2, { gear: "Peso corporal" }).items[2].id, 12);
+assert.equal(
+  chest(
+    2,
+    {},
+    {},
+    { logs: [{ week: 1, time: start + weekMs, rows: [{ id: 71, kg: 80 }] }] },
+  ).items[2].kg,
+  0,
+);
+console.log("Power chest, equipment, readiness and load isolation OK");

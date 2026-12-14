@@ -310,3 +310,30 @@ pairs.forEach(([a, b, muscle, cue], i) => {
     baseReps.push(10);
   }
 });
+
+// Separate IDs keep power work independent of heavier A–D records.
+for (const [name, cue, alternative] of [
+  [
+    "Supino sentado na máquina · potência",
+    "Regule o banco com as manoplas à altura do meio do peito. Apoie as costas e os pés. Empurre com os dois braços, freie antes de estender completamente e volte sem bater as placas.",
+    "Supino leve com halteres",
+  ],
+  [
+    "Supino leve com halteres · potência",
+    "Deite no banco reto com os pés firmes. Segure os halteres sobre o peito, punhos alinhados. Desça em amplitude confortável, suba com intenção rápida e freie antes do fim. Registre kg por halter.",
+    "Flexão rápida na parede",
+  ],
+]) {
+  exercises.push([
+    name,
+    "Potência",
+    "Peitoral, tríceps e deltoide anterior",
+    cue,
+    "Use carga leve e mantenha a pegada. Não lance o peso. Pare se sentir dor, perder velocidade ou notar assimetria.",
+    alternative,
+    "Subida ágil e controlada · retorno em 2 s",
+    120,
+  ]);
+  baseSets.push(2);
+  baseReps.push(4);
+}

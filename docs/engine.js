@@ -39,7 +39,7 @@ export function plan(d, area, mode, q, now = Date.now()) {
     { week, w, count, days } = info;
   const last = d.logs.at(-1);
   const gym = p.gear === "Academia" && area === "forca" && mode !== 2;
-  const fifth = gym && count === 4;
+  const fifth = p.gear === "Academia" && area === "forca" && count === 4;
   const overlap =
     gym &&
     !fifth &&
@@ -86,6 +86,8 @@ export function plan(d, area, mode, q, now = Date.now()) {
   const runner = fit && p.running === "30 min ou mais";
   const track = light ? "Recuperação" : groups[area][mode];
   const iron = p.gear !== "Peso corporal";
+  const press =
+    p.gear === "Academia" ? [71, 72, 12] : iron ? [72, 26] : [12, 26];
   let slots;
   if (light)
     slots = [
@@ -100,7 +102,7 @@ export function plan(d, area, mode, q, now = Date.now()) {
       [6, 4],
       ...(mode === 2
         ? [
-            power ? [12, 26] : [2, 23],
+            power ? press : [2, 23],
             power ? [3, 25] : [18, 4],
             [10, 13],
             [11, 16],
@@ -199,13 +201,16 @@ export function plan(d, area, mode, q, now = Date.now()) {
       .slice()
       .reverse()
       .find((l) => l.rows.some((r) => r.id === id));
-    const kg = loaded(id)
-      ? prev
-        ? now - prev.time < 21 * 86400000
-          ? prev.rows.find((r) => r.id === id).kg
-          : 0
-        : +p[id === 24 ? 8 : id]
-      : 0;
+    const kg =
+      id === 71 || id === 72
+        ? 0
+        : loaded(id)
+          ? prev
+            ? now - prev.time < 21 * 86400000
+              ? prev.rows.find((r) => r.id === id).kg
+              : 0
+            : +p[id === 24 ? 8 : id]
+          : 0;
     return { id, key, index, choices, period, next, sets, reps, kg, easy };
   });
   return { ...info, light, track, items, runner, power };
