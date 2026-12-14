@@ -1,3 +1,4 @@
+import { gymDay, gymPlan } from "./gym.js";
 import { baseReps, baseSets, loaded } from "./library.js";
 export const weekMs = 7 * 86400000;
 export const phases = [
@@ -25,7 +26,9 @@ export function status(d, now = Date.now()) {
       ? 1
       : p.level === "Base" || p.routine === "Intensa"
         ? 2
-        : 3,
+        : p.gear === "Academia"
+          ? 5
+          : 3,
   );
   const count = d.logs.filter((l) => l.week === week).length;
   return { week, cycle: 1 + Math.floor(week / 8), w: week % 8, count, days };
@@ -35,6 +38,17 @@ export function plan(d, area, mode, q, now = Date.now()) {
     info = status(d, now),
     { week, w, count, days } = info;
   const last = d.logs.at(-1);
+  const gym = p.gear === "Academia" && area === "forca" && mode !== 2;
+  const fifth = gym && count === 4;
+  const overlap =
+    gym &&
+    !fifth &&
+    d.logs.some(
+      (l) =>
+        Number.isInteger(l.gym) &&
+        now - l.time < 48 * 3600000 &&
+        (l.gym === gymDay(d) || (l.gym !== 2 && gymDay(d) !== 2)),
+    );
   let block = "";
   if (!ready(p) || p.age < 18 || p.limit !== "Não" || q.pain !== "Não")
     block =
@@ -43,10 +57,16 @@ export function plan(d, area, mode, q, now = Date.now()) {
     block = "Descanse e reavalie o sono e a fadiga antes de voltar.";
   else if (count >= days)
     block = "Você atingiu a frequência prevista para esta semana.";
-  else if (last && now - last.time < 48 * 3600000)
+  else if (overlap)
+    block = "Aguarde 48 horas entre sessões que exigem os ombros.";
+  else if (gym && last && (Number.isInteger(last.gym) || last.reduced)) {
+    if (now - last.time < 24 * 3600000)
+      block = "Aguarde pelo menos 24 horas entre sessões.";
+  } else if (last && now - last.time < 48 * 3600000)
     block = "Respeite 48 horas entre sessões registradas.";
   if (block) return { ...info, block };
   const light =
+    fifth ||
     q.fatigue === "Moderada" ||
     q.sleep === "Regular" ||
     p.hours < 6 ||
@@ -55,6 +75,7 @@ export function plan(d, area, mode, q, now = Date.now()) {
     last?.result === "Queda" ||
     w === 7 ||
     +p.run + +p.other >= 5;
+  if (gym && !light) return gymPlan(d, info, now, mode);
   const fit =
     p.meals === "Regular" &&
     !light &&
@@ -64,7 +85,7 @@ export function plan(d, area, mode, q, now = Date.now()) {
   const power = fit && p.level !== "Base" && w >= 2;
   const runner = fit && p.running === "30 min ou mais";
   const track = light ? "Recuperação" : groups[area][mode];
-  const iron = p.gear === "Halteres";
+  const iron = p.gear !== "Peso corporal";
   let slots;
   if (light)
     slots = [

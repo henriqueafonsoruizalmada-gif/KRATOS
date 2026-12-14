@@ -216,6 +216,7 @@ function athlete(points, id, k) {
  <g transform="translate(${headX},${headY})"><ellipse rx="9" ry="11" fill="${skin}"/><path d="M-9 4Q-15 -13 1 -12Q11 -12 10 -5L-4 -6L-7 4Z" fill="#45362c"/><path d="M-8 -4H9" stroke="${gold}" stroke-width="2"/><circle cx="${front && !k ? 4 : 6}" cy="0" r="1.3"/>${front && !k ? '<circle cx="-4" r="1.3"/>' : '<path d="M8 0l3 4H8" fill="#dfaa79"/>'}</g>${arm(false)}${weight}${extra}</svg>`;
 }
 export function sequence(id) {
+  if (id >= 27) return gymFigure(id);
   return `<figure class="motion" aria-label="Sequência de execução">${poses[id].map(([label, points], k) => `<div>${athlete(points, id, k)}<span>${k + 1}. ${label}</span></div>`).join("")}</figure>`;
 }
 // Solo movement demonstrations, side view unless specified.
@@ -289,5 +290,149 @@ export function frame(id, phase) {
     frames[k][1].map((v, n) => v + (frames[k + 1][1][n] - v) * t),
     id,
     k,
+  );
+}
+import { pairs } from "./gym.js";
+function gymFigure(id) {
+  const move = pairs[Math.floor((id - 27) / 2)][4];
+  const render = (k) => {
+    const seated = [44, 53, 44, 91, 76, 94, 76, 129, 80, 94, 80, 129];
+    const flat = [31, 94, 68, 94, 94, 99, 94, 134, 99, 99, 99, 134];
+    const bent = [83, 63, 49, 79, 64, 105, 58, 135, 69, 105, 66, 135];
+    const back = [60, 40, 60, 78, ...legs];
+    const side = (body, arm) => [...body, ...arm, ...arm];
+    const wide = (body, [x, y, w, z]) => [
+      ...body,
+      120 - x,
+      y,
+      120 - w,
+      z,
+      x,
+      y,
+      w,
+      z,
+    ];
+    const reach = [81, 41, 102, 42],
+      low = [70, 58, 75, 77];
+    const raised = [83, 41, 104, 44];
+    const seatedArm = [61, 73, 78, 63];
+    const posesByMove = {
+      incline: side(
+        [39, 65, ...flat.slice(2)],
+        k ? [43, 43, 47, 23] : [55, 76, 55, 54],
+      ),
+      bench: side(flat, k ? [32, 72, 33, 50] : [49, 103, 49, 82]),
+      skull: side(flat, k ? [32, 72, 33, 50] : [23, 74, 5, 84]),
+      press: wide(
+        [60, 49, 60, 87, 44, 109, 44, 134, 76, 109, 76, 134],
+        k ? [69, 29, 72, 9] : [81, 55, 81, 34],
+      ),
+      raise: wide(back, k ? raised : low),
+      fly: wide(back, k ? raised : [68, 43, 71, 45]),
+      push: side(back, k ? low : [67, 59, 87, 55]),
+      pull: wide(
+        [60, 53, 60, 91, 44, 109, 44, 134, 76, 109, 76, 134],
+        k ? [83, 69, 94, 49] : [75, 34, 86, 15],
+      ),
+      row: side(seated, k ? [29, 70, 49, 77] : [65, 58, 86, 64]),
+      single: side(bent, k ? [62, 55, 61, 76] : [83, 85, 83, 105]),
+      arc: side(back, k ? low : [77, 26, 94, 15]),
+      curl: wide(back, k ? [74, 58, 76, 38] : low),
+      squat: wide(k ? down : back, k ? [76, 74, 78, 54] : [76, 56, 78, 36]),
+      leg: side(
+        [
+          18,
+          69,
+          39,
+          103,
+          ...(k
+            ? [62, 78, 86, 53, 65, 78, 89, 53]
+            : [40, 70, 72, 72, 44, 70, 75, 72]),
+        ],
+        [26, 87, 43, 99],
+      ),
+      extend: side(
+        k ? [...seated.slice(0, 6), 80, 94, 109, 94] : seated,
+        seatedArm,
+      ),
+      flex:
+        id === 59
+          ? side(
+              [
+                91,
+                93,
+                55,
+                93,
+                26,
+                93,
+                ...(k ? [20, 63] : [4, 93]),
+                26,
+                93,
+                ...(k ? [20, 63] : [4, 93]),
+              ],
+              [108, 104, 108, 124],
+            )
+          : side(
+              !k ? [...seated.slice(0, 6), 80, 94, 109, 94] : seated,
+              seatedArm,
+            ),
+      hinge: side(k ? bent : back, k ? [82, 85, 79, 103] : low),
+      calf: side(
+        k ? back.map((v, i) => (i % 2 ? v - 7 : v)) : back,
+        k ? [81, 34, 102, 35] : reach,
+      ),
+      abs: side(
+        k
+          ? [83, 77, 52, 92, 82, 125, 51, 129, 84, 125, 53, 129]
+          : [57, 54, 52, 92, 82, 125, 51, 129, 84, 125, 53, 129],
+        k ? [99, 86, 99, 66] : [76, 57, 70, 39],
+      ),
+      face: side(back, k ? [39, 41, 59, 32] : reach),
+    };
+    const points = posesByMove[move],
+      wrist = points.slice(-2);
+    const gear = {
+      bench: "M8 106H86",
+      incline: "M16 56L64 106H88",
+      skull: "M8 106H86",
+      extend: "M27 104H76",
+      flex: id === 59 ? "M29 105H105" : "M27 104H76",
+      leg: k ? "M70 36L106 72" : "M58 55L93 90",
+      row: "M25 104H60",
+      pull: "M33 104H87",
+      press: "M35 99H85",
+      calf: "M49 139H85",
+    };
+    const pulley = {
+      push: [109, 4],
+      arc: [109, 4],
+      face: [116, 30],
+      row: [116, 78],
+      abs: [109, 4],
+    };
+    const prop =
+      (gear[move]
+        ? '<path d="' + gear[move] + '" stroke="#97836a" stroke-width="6"/>'
+        : "") + (pulley[move] ? line(wrist, pulley[move], 2, gold) : "");
+    const dot = ["leg", "abs", "calf", "flex", "extend"].includes(move)
+      ? ""
+      : line(wrist, wrist, 11, gold);
+    return athlete(points, move === "single" ? 8 : 4, k)
+      .replace('<path d="M5', prop + '<path d="M5')
+      .replace("</svg>", dot + "</svg>");
+  };
+  return (
+    '<figure class="motion">' +
+    [0, 1, 0]
+      .map(
+        (k, i) =>
+          "<div>" +
+          render(k) +
+          "<span>" +
+          ["Início", "Movimento", "Retorno"][i] +
+          "</span></div>",
+      )
+      .join("") +
+    "</figure>"
   );
 }
